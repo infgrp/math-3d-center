@@ -132,6 +132,25 @@ const FACTS = {
         g.fillStyle = "rgba(9,11,24,.85)"; g.fillRect(-235, 128, 470, 40);
         label(g, "60° × 6", -160, 148, SKY, "600 22px serif"); label(g, "90° × 4", 0, 148, MINT, "600 22px serif"); label(g, "120° × 3", 165, 148, GOLD, "600 22px serif");
       } },
+    { n: "선직면", f: "x² + y² − z² = 1", d: "직선이 움직이며 지나간 자취로 된 곡면. 일엽쌍곡면은 휘어 보이지만 곧은 막대만으로 지을 수 있어 냉각탑과 전망탑에 쓰인다. 곡면 위 어느 점에서나 직선이 두 개씩 지난다.",
+      a(g) {
+        const R = 150, e = 0.25, H = 128, n = 30, ph = 1.9;
+        const pt = (t, top) => [R * Math.cos(t), (top ? -H : H) + R * e * Math.sin(t)];
+        for (const [sg, col] of [[1, GOLD], [-1, SKY]]) for (let i = 0; i < n; i++) { const t = (i / n) * TAU; mLine(g, [pt(t, false), pt(t + sg * ph, true)], col, 2); }
+        glowOn(g, "#fff", 8); g.strokeStyle = "#fff"; g.lineWidth = 3.5;
+        for (const y of [-H, H]) { g.beginPath(); g.ellipse(0, y, R, R * e, 0, 0, TAU); g.stroke(); } glowOff(g);
+        mLine(g, [pt(0.4, false), pt(0.4 + ph, true)], "#fff", 4.5);
+      } },
+    { n: "타원의 반사 성질", f: "PF₁ + PF₂ = 2a", d: "타원 위의 점에서 두 초점까지 거리의 합은 늘 같다. 그래서 한 초점에서 나온 빛이나 소리는 벽에 한 번 튕긴 뒤 다른 초점에 모인다. 속삭이는 회랑이 이 성질을 쓴다.",
+      a(g) {
+        const A = 225, Bv = 148, c = Math.sqrt(A * A - Bv * Bv);
+        g.beginPath(); g.ellipse(0, 0, A, Bv, 0, 0, TAU); g.fillStyle = "rgba(111,195,255,.08)"; g.fill(); glowOn(g, GOLD, 12); g.strokeStyle = GOLD; g.lineWidth = 4.5; g.stroke(); glowOff(g);
+        for (const t of [0.45, 1.05, 1.7, 2.4, 3.6, 4.3, 5.0, 5.75]) { const p = [A * Math.cos(t), Bv * Math.sin(t)]; const m = [(-c + p[0]) / 2, p[1] / 2];
+          mLine(g, [[-c, 0], p], SKY, 2.2); mLine(g, [p, [c, 0]], PINK, 2.2); disc(g, ...p, 4, "#fff");
+          const an = Math.atan2(p[1], p[0] + c); poly(g, [[m[0] + 9 * Math.cos(an), m[1] + 9 * Math.sin(an)], [m[0] - 7 * Math.cos(an) - 6 * Math.sin(an), m[1] - 7 * Math.sin(an) + 6 * Math.cos(an)], [m[0] - 7 * Math.cos(an) + 6 * Math.sin(an), m[1] - 7 * Math.sin(an) - 6 * Math.cos(an)]], true); g.fillStyle = SKY; g.fill(); }
+        disc(g, -c, 0, 9, "#fff"); disc(g, c, 0, 9, "#fff");
+        label(g, "F₁", -c, 30, "#fff", "italic 700 26px serif"); label(g, "F₂", c, 30, "#fff", "italic 700 26px serif");
+      } },
   ],
   calc: [
     { n: "오일러 공식", f: "e^{iπ} + 1 = 0", d: "e, i, π, 1, 0 — 가장 중요한 다섯 수가 한 식에 모인다. 지수가 허수이면 점이 원 위를 돈다. 각 θ 가 π 가 되면 점은 −1 에 닿는다.",
@@ -373,6 +392,40 @@ const FACTS = {
         for (let k = 0; k < 14; k++) { const a = (k / 14) * TAU;
           g.save(); g.translate(Math.cos(a) * 62, Math.sin(a) * 62); g.rotate(a + Math.PI / 2 + 0.5);
           g.strokeStyle = `hsl(${(k / 14) * 360},85%,72%)`; g.lineWidth = 3; glowOn(g, g.strokeStyle, 8); g.beginPath(); g.ellipse(0, 0, 100, 44, 0, 0, TAU); g.stroke(); glowOff(g); g.restore(); }
+      } },
+    { n: "매듭", f: "원 ≠ 세잎매듭", d: "끈의 양 끝을 이어 붙인 고리를 매듭이라 한다. 세잎매듭은 끊지 않고는 아무리 움직여도 풀 수 없다. 교차점 3개로 그릴 수 있는 가장 단순한 매듭이다.",
+      a(g) {
+        glowOn(g, SKY, 10); g.strokeStyle = SKY; g.lineWidth = 13; g.beginPath(); g.arc(-158, 0, 58, 0, TAU); g.stroke(); glowOff(g);
+        label(g, "≠", -62, 0, "#fff", "700 60px serif");
+        const N = 300, P = (t) => [92 + (Math.sin(t) + 2 * Math.sin(2 * t)) * 44, (Math.cos(t) - 2 * Math.cos(2 * t)) * 44 - 10, -Math.sin(3 * t)];
+        const seg = []; for (let i = 0; i < N; i++) { const p = P((i / N) * TAU), q = P(((i + 1.25) / N) * TAU); seg.push([p, q, p[2] + q[2]]); }
+        seg.sort((p, q) => p[2] - q[2]); g.lineCap = "butt";
+        for (const [p, q] of seg) { g.strokeStyle = "#0b0d1c"; g.lineWidth = 27; poly(g, [p, q]); g.stroke(); g.strokeStyle = GOLD; g.lineWidth = 13; poly(g, [p, q]); g.stroke(); }
+      } },
+    { n: "클라인 병", f: "안과 밖이 없는 닫힌 곡면", d: "정사각형의 마주 보는 변을 한 쌍은 같은 방향으로, 한 쌍은 반대 방향으로 붙이면 된다. 3차원에서는 제 몸을 뚫고 지나가야 하지만 4차원에서는 뚫지 않고 만들 수 있다.",
+      a(g) {
+        const sq = (cx, flip, name) => { const h = 78; g.fillStyle = "rgba(201,176,255,.14)"; g.fillRect(cx - h, -h - 12, 2 * h, 2 * h);
+          arrow(g, cx - h, -h - 12, cx + h, -h - 12, GOLD, 4, 14); arrow(g, flip ? cx + h : cx - h, h - 12, flip ? cx - h : cx + h, h - 12, GOLD, 4, 14);
+          arrow(g, cx - h, h - 12, cx - h, -h - 12, SKY, 4, 14); arrow(g, cx + h, h - 12, cx + h, -h - 12, SKY, 4, 14);
+          label(g, name, cx, 108, "#fff", KO(26, 700)); };
+        sq(-128, false, "도넛(토러스)"); sq(128, true, "클라인 병");
+      } },
+    { n: "4차원 정다포체", f: "3차원 5개 · 4차원 6개 · 5차원부터 3개", d: "정다면체처럼 똑같은 방이 고르게 모여 만든 4차원 도형. 정이십사포체는 정팔면체 24개로 이루어지며 다른 어느 차원에도 닮은 도형이 없다.",
+      a(g) {
+        const V = []; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (const p of [-1, 1]) for (const q of [-1, 1]) { const v = [0, 0, 0, 0]; v[i] = p; v[j] = q; V.push(v); }
+        const pr = (v) => { const k = 1 / (2.3 - v[3] * 0.62 - v[2] * 0.2); return [(v[0] * 0.92 + v[2] * 0.4 + v[1] * 0.18) * 290 * k, (v[1] * 0.9 - v[2] * 0.33 - v[0] * 0.16) * 290 * k, v[3]]; };
+        const Q = V.map(pr);
+        for (let i = 0; i < 24; i++) for (let j = i + 1; j < 24; j++) { let d = 0; for (let k = 0; k < 4; k++) d += (V[i][k] - V[j][k]) ** 2; if (Math.abs(d - 2) < 0.01) { const w = (V[i][3] + V[j][3]) / 2; mLine(g, [Q[i], Q[j]], w > 0.2 ? GOLD : w < -0.2 ? SKY : LILAC, w > 0.2 ? 2.8 : 1.8); } }
+        for (const q of Q) disc(g, q[0], q[1], 3.5 + (q[2] + 1) * 1.8, "#fff");
+      } },
+    { n: "오일러 표수", f: "V − E + F = 2 − 2g", d: "곡면을 다각형으로 나누어 꼭짓점, 모서리, 면을 세면 V − E + F 는 나누는 방법과 상관없이 구멍의 수 g 로만 정해진다. 그래서 손잡이 달린 컵과 도넛은 같은 곡면이다.",
+      a(g) {
+        const body = (cx, rx, col, holes) => { g.beginPath(); g.ellipse(cx, -18, rx, 62, 0, 0, TAU); g.fillStyle = col.replace("1)", ".18)"); g.fill(); glowOn(g, col, 10); g.strokeStyle = col; g.lineWidth = 3.5; g.stroke(); glowOff(g);
+          for (const hx of holes) { g.beginPath(); g.ellipse(cx + hx, -14, 21, 9, 0, 0.15, Math.PI - 0.15); g.stroke(); g.beginPath(); g.ellipse(cx + hx, -6, 15, 7, 0, Math.PI + 0.3, TAU - 0.3); g.stroke(); } };
+        body(-170, 56, "rgba(143,208,255,1)", []); g.beginPath(); g.ellipse(-170, -18, 56, 17, 0, 0, Math.PI); g.lineWidth = 1.5; g.strokeStyle = DIM; g.stroke();
+        body(-22, 72, "rgba(255,226,138,1)", [0]); body(156, 84, "rgba(255,143,184,1)", [-36, 36]);
+        label(g, "g = 0", -170, 76, DIM, "italic 600 24px serif"); label(g, "g = 1", -22, 76, DIM, "italic 600 24px serif"); label(g, "g = 2", 156, 76, DIM, "italic 600 24px serif");
+        label(g, "2", -170, 122, SKY, "700 40px serif"); label(g, "0", -22, 122, GOLD, "700 40px serif"); label(g, "−2", 156, 122, PINK, "700 40px serif");
       } },
   ],
   art: [

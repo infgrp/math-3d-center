@@ -334,4 +334,48 @@ const ART = {
     }
     disc(g, 0, 0, 5, "#fff");
   },
+  // ── 2026-12 추가 (둘째 묶음) ──
+  "algebraic-surface-lab"(g) {
+    const cone = (dir, col, fillc) => {
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(-92, dir * 112); g.ellipse(0, dir * 112, 92, 26, 0, Math.PI, 0, dir < 0); g.closePath();
+      g.fillStyle = fillc; g.fill(); glowOn(g, col, 12); g.strokeStyle = col; g.lineWidth = 3.5; g.stroke(); glowOff(g);
+      g.beginPath(); g.ellipse(0, dir * 112, 92, 26, 0, 0, TAU); g.stroke();
+      for (const k of [0.35, 0.68]) { g.beginPath(); g.ellipse(0, dir * 112 * k, 92 * k, 26 * k, 0, 0, TAU); g.lineWidth = 1.5; g.strokeStyle = "rgba(255,255,255,.4)"; g.stroke(); }
+    };
+    cone(1, "#8fd0ff", "rgba(143,208,255,.28)"); cone(-1, "#ffd98a", "rgba(255,217,138,.3)");
+    disc(g, 0, 0, 7, "#fff");
+  },
+  "knot-lab-3d"(g) {
+    const N = 300, P = (t) => [(Math.sin(t) + 2 * Math.sin(2 * t)) * 42, (Math.cos(t) - 2 * Math.cos(2 * t)) * 42 - 8, -Math.sin(3 * t)];
+    const seg = []; for (let i = 0; i < N; i++) { const a = P((i / N) * TAU), b = P(((i + 1.25) / N) * TAU); seg.push([a, b, a[2] + b[2]]); }
+    seg.sort((p, q) => p[2] - q[2]); g.lineCap = "butt";
+    for (const [a, b] of seg) { g.strokeStyle = "#0a0c1a"; g.lineWidth = 30; poly(g, [a, b]); g.stroke(); g.strokeStyle = "#ffd98a"; g.lineWidth = 16; poly(g, [a, b]); g.stroke(); g.strokeStyle = "#fff3cf"; g.lineWidth = 4; poly(g, [a, b]); g.stroke(); }
+  },
+  "mobius-cutting"(g) {
+    const P = (u, v) => { const R = 96, w = 40, c = R + v * w * Math.cos(u / 2); return [c * Math.cos(u) * 1.22, c * Math.sin(u) * 0.5 - v * w * Math.sin(u / 2) * 0.95 + 14]; };
+    for (let i = 0; i < 120; i++) { const u0 = (i / 120) * TAU, u1 = ((i + 1) / 120) * TAU; poly(g, [P(u0, -1), P(u1, -1), P(u1, 1), P(u0, 1)], true); g.fillStyle = `hsla(${38 + 14 * Math.sin(u0 / 2)},85%,${62 + 14 * Math.cos(u0)}%,.6)`; g.fill(); }
+    for (const v of [-1, 1]) { g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= 200; i++) { const p = P((i / 200) * TAU, v); i ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
+    g.setLineDash([8, 7]); g.strokeStyle = "#ff8fb8"; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 200; i++) { const p = P((i / 200) * TAU, 0); i ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); g.setLineDash([]);
+    label(g, "✂", 0, -108, "#fff", "64px serif");
+  },
+  "ruled-surface-architecture"(g) {
+    const R = 100, e = 0.27, H = 120, n = 22, ph = 1.9;
+    const pt = (a, top) => [R * Math.cos(a), (top ? -H : H) + R * e * Math.sin(a)];
+    for (const [sg, col] of [[1, "#ffd98a"], [-1, "#8fd0ff"]]) for (let i = 0; i < n; i++) { const a = (i / n) * TAU; g.strokeStyle = col; g.lineWidth = 2.2; poly(g, [pt(a, false), pt(a + sg * ph, true)]); g.stroke(); }
+    glowOn(g, "#fff", 8); g.strokeStyle = "#fff"; g.lineWidth = 3.5;
+    for (const y of [-H, H]) { g.beginPath(); g.ellipse(0, y, R, R * e, 0, 0, TAU); g.stroke(); } glowOff(g);
+  },
+  "elliptic-billiards"(g) {
+    const a = 135, b = 92, c = Math.sqrt(a * a - b * b);
+    g.beginPath(); g.ellipse(0, 0, a, b, 0, 0, TAU); g.fillStyle = "rgba(60,170,120,.3)"; g.fill(); glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffd98a"; g.lineWidth = 5; g.stroke(); glowOff(g);
+    for (const t of [0.5, 1.15, 1.8, 2.5, 3.7, 4.4, 5.1, 5.8]) { const p = [a * Math.cos(t), b * Math.sin(t)]; g.strokeStyle = "#8fd0ff"; g.lineWidth = 2.2; poly(g, [[-c, 0], p]); g.stroke(); g.strokeStyle = "#ff8fb8"; poly(g, [p, [c, 0]]); g.stroke(); disc(g, ...p, 3.5, "#fff"); }
+    ball(g, -c, 0, 10, "#fff"); disc(g, c, 0, 8, "#ff8fb8");
+  },
+  "polytope-4d"(g) {
+    const V = []; for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (const a of [-1, 1]) for (const b of [-1, 1]) { const v = [0, 0, 0, 0]; v[i] = a; v[j] = b; V.push(v); }
+    const pr = (v) => { const k = 1 / (2.3 - v[3] * 0.62 - v[2] * 0.2); return [(v[0] * 0.92 + v[2] * 0.4 + v[1] * 0.18) * 235 * k, (v[1] * 0.9 - v[2] * 0.33 - v[0] * 0.16) * 235 * k, v[3]]; };
+    const Q = V.map(pr);
+    for (let i = 0; i < 24; i++) for (let j = i + 1; j < 24; j++) { let d = 0; for (let k = 0; k < 4; k++) d += (V[i][k] - V[j][k]) ** 2; if (Math.abs(d - 2) < 0.01) { const w = (V[i][3] + V[j][3]) / 2; g.strokeStyle = w > 0.2 ? "#ffd98a" : w < -0.2 ? "#8fd0ff" : "#c9b0ff"; g.lineWidth = w > 0.2 ? 2.6 : 1.7; poly(g, [Q[i], Q[j]]); g.stroke(); } }
+    for (const q of Q) disc(g, q[0], q[1], 3 + (q[2] + 1) * 1.6, "#fff");
+  },
 };
