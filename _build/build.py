@@ -27,3 +27,50 @@ for x, y in [
 
 io.open(os.path.join(here, "..", "index.html"), "w", encoding="utf-8", newline="").write(s)
 print("replaced title", n, "times;", len(s), "bytes")
+
+# ── 수학 체험센터만의 복도: 수학 이야기 패널 · 수직선 바닥 · 정다면체 · 옮길 수 있는 나가기 막대 ──
+s = rd(os.path.join(here, "..", "index.html"))
+def sub(x, y, cnt=1):
+    global s
+    assert s.count(x) == cnt, (s.count(x), x)
+    s = s.replace(x, y)
+sub("// 문\nconst doors = [];" if "// 문\nconst doors = [];" in s else "// 문\r\nconst doors = [];",
+    rd(os.path.join(here, "corridor.js")) + "// 문\nconst doors = [];")
+sub("  slots.forEach(addDoor);", "  slots.forEach(addDoor);\n  addMathDeco();")
+sub("  zoneLights.forEach((l, i) => {", "  mathTick(t);\n  zoneLights.forEach((l, i) => {")
+sub('<div id="labBar"><button id="labBack">', '<div id="labBar"><span id="labGrip" title="끌어서 옮기기 · 두 번 누르면 제자리" aria-hidden="true">⠿</span><button id="labBack">')
+sub("#labBar a { font-weight: 500; font-size: 13px; }",
+    "#labBar a { font-weight: 500; font-size: 13px; }\n"
+    "#labBar { align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }\n"
+    "#labBar.drag, #labBar.drag * { cursor: grabbing !important; }\n"
+    "#labGrip { padding: 8px 9px; border-radius: 999px; font: 700 16px sans-serif; color: #fff; cursor: grab; background: rgba(10,14,30,.72);\n"
+    "  border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 22px rgba(0,0,0,.45); }")
+sub('lab.classList.add("show"); labOpen = true;', 'lab.classList.add("show"); labOpen = true; placeLabBar();')
+# 점검용: ?cam=x,z,방향(도)
+sub("  frame();\n" if "  frame();\n" in s else "  frame();\r\n",
+    "  frame();\n  { const cm = new URLSearchParams(location.search).get(\"cam\"); if (cm) { const v = cm.split(\",\").map(Number); camera.position.x = v[0]; camera.position.z = v[1]; yaw = (v[2] || 0) * Math.PI / 180; } }\n")
+sub("    for (const zz of uniq) pilaster(side, zz - GAP / 2, a.cat.color);", "    // (문 사이 기둥 자리에는 수학 이야기 패널을 건다)")
+# 색: 과학 갤러리의 푸른 복도와 달리 먹색 벽 + 황동빛 조명(밤의 박물관)
+NL = "\n"
+s = s.replace('g.strokeStyle = "rgba(150,170,255,.16)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);' + NL + '});' + NL + 'tileTex', 'g.strokeStyle = "rgba(255,215,150,.17)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);' + NL + '});' + NL + 'tileTex')
+for x, y, c in [
+    ("scene.background = new THREE.Color(0x0b1024);", "scene.background = new THREE.Color(0x0b0c13);", 1),
+    ("new THREE.FogExp2(0x0b1024, 0.014)", "new THREE.FogExp2(0x0b0c13, 0.013)", 1),
+    ("new THREE.HemisphereLight(0xc4ceff, 0x2a3050, 1.5)", "new THREE.HemisphereLight(0xfff1dc, 0x2b2a33, 1.45)", 1),
+    ("new THREE.AmbientLight(0x8890b8, 0.6)", "new THREE.AmbientLight(0xa8a2a0, 0.6)", 1),
+    ("clipBias: 0.003, color: 0x9aa3c8,", "clipBias: 0.003, color: 0xb3ab9c,", 1),
+    ('g.fillStyle = "rgba(26,32,58,0.82)"; g.fillRect(0, 0, w, h);', 'g.fillStyle = "rgba(24,25,33,0.84)"; g.fillRect(0, 0, w, h);', 1),
+    ('gr.addColorStop(0, "rgba(120,140,220,.05)");', 'gr.addColorStop(0, "rgba(255,220,160,.05)");', 1),
+    ('h - 3);' + NL + '});' + NL + 'tileTex', 'h - 3);' + NL + '});' + NL + 'tileTex', 1),
+    ('basic(glow("#7d90ff", 0.3))', 'basic(glow("#ffd98a", 0.32))', 1),
+    ("color: 0x1b2140, roughness: 0.85", "color: 0x15161d, roughness: 0.85", 1),
+    ("new THREE.Color(0.95, 0.97, 1.15)", "new THREE.Color(1.12, 1.05, 0.93)", 1),
+    ("new THREE.PointLight(0xf2f4ff, 14, 16, 1.4)", "new THREE.PointLight(0xfff0dc, 14, 16, 1.4)", 1),
+    ("basic(new THREE.Color(0.42, 0.5, 1.0))", "basic(new THREE.Color(1.0, 0.72, 0.36))", 1),
+    ("color: 0x2a3360, roughness: 0.5, metalness: 0.35", "color: 0x30323f, roughness: 0.55, metalness: 0.3", 1),
+    ("color: 0x333d70, roughness: 0.35, metalness: 0.55", "color: 0x5a4c36, roughness: 0.32, metalness: 0.75", 1),
+    ("color: new THREE.Color(0.75, 0.8, 1.2) }));", "color: new THREE.Color(1.15, 0.95, 0.7) }));", 1),
+]:
+    sub(x, y, c)
+io.open(os.path.join(here, "..", "index.html"), "w", encoding="utf-8", newline="").write(s)
+print("math corridor patched;", len(s), "bytes")

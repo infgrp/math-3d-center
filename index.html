@@ -98,6 +98,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
 #labBar #labBack { background: var(--c, #ffb35c); color: #0a0d1c; border-color: transparent; }
 #labBar a { font-weight: 500; font-size: 13px; }
+#labBar { align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+#labBar.drag, #labBar.drag * { cursor: grabbing !important; }
+#labGrip { padding: 8px 9px; border-radius: 999px; font: 700 16px sans-serif; color: #fff; cursor: grab; background: rgba(10,14,30,.72);
+  border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
 #load { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--bg); transition: opacity .6s; }
 #load div { text-align: center; color: var(--sub); }
 #load b { display: block; font-family: "Gowun Batang", serif; font-size: 30px; color: var(--ink); margin-bottom: 8px; }
@@ -143,7 +147,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 </aside>
 
 <div id="lab" role="dialog" aria-label="체험관">
-  <div id="labBar"><button id="labBack">← 복도로 나가기</button><a id="labTab" target="_blank" rel="noopener">새 탭 ↗</a></div>
+  <div id="labBar"><span id="labGrip" title="끌어서 옮기기 · 두 번 누르면 제자리" aria-hidden="true">⠿</span><button id="labBack">← 복도로 나가기</button><a id="labTab" target="_blank" rel="noopener">새 탭 ↗</a></div>
   <iframe id="labFrame" title="체험관" allow="fullscreen; autoplay; xr-spatial-tracking; camera; microphone; accelerometer; gyroscope" allowfullscreen></iframe>
 </div>
 
@@ -278,8 +282,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.4;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1024);
-scene.fog = new THREE.FogExp2(0x0b1024, 0.014);
+scene.background = new THREE.Color(0x0b0c13);
+scene.fog = new THREE.FogExp2(0x0b0c13, 0.013);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 const fovFor = (a) => a < 1 ? 66 + 26 * Math.min(1, (1 - a) / 0.45) : 66;   // 세로 화면은 시야를 넓혀 방 안 화면이 잘리지 않게
@@ -293,8 +297,8 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-scene.add(new THREE.HemisphereLight(0xc4ceff, 0x2a3050, 1.5));
-scene.add(new THREE.AmbientLight(0x8890b8, 0.6));
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2b2a33, 1.45));
+scene.add(new THREE.AmbientLight(0xa8a2a0, 0.6));
 
 // ───────────────────────── 글씨 그림판 ─────────────────────────
 const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"';
@@ -344,22 +348,22 @@ const LEN = Z_START - Z_END + 2, ZMID = (Z_START + Z_END) / 2;
 
 // 바닥: 거울 반사 + 반투명 타일(광택 돌바닥처럼)
 const mirror = new Reflector(new THREE.PlaneGeometry(W, LEN), {
-  clipBias: 0.003, color: 0x9aa3c8,
+  clipBias: 0.003, color: 0xb3ab9c,
   textureWidth: Math.round(innerWidth * DPR * 0.5), textureHeight: Math.round(innerHeight * DPR * 0.5),
 });
 mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, ZMID); scene.add(mirror);
 const tileTex = canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = "rgba(26,32,58,0.82)"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "rgba(24,25,33,0.84)"; g.fillRect(0, 0, w, h);
   const gr = g.createLinearGradient(0, 0, w, h);
-  gr.addColorStop(0, "rgba(120,140,220,.05)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.strokeStyle = "rgba(150,170,255,.16)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
+  gr.addColorStop(0, "rgba(255,220,160,.05)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.strokeStyle = "rgba(255,215,150,.17)"; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3);
 });
 tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(W / 1.8, LEN / 1.8);
 const floorTop = new THREE.Mesh(new THREE.PlaneGeometry(W, LEN), new THREE.MeshStandardMaterial({
   map: tileTex, transparent: true, depthWrite: false, roughness: 0.18, metalness: 0.4, envMapIntensity: 0.35 }));
 floorTop.rotation.x = -Math.PI / 2; floorTop.position.set(0, 0.004, ZMID); scene.add(floorTop);
 // 바닥 가운데 길잡이 선
-const guide = new THREE.Mesh(new THREE.PlaneGeometry(0.035, LEN - 3), basic(glow("#7d90ff", 0.3)));
+const guide = new THREE.Mesh(new THREE.PlaneGeometry(0.035, LEN - 3), basic(glow("#ffd98a", 0.32)));
 guide.rotation.x = -Math.PI / 2; guide.position.set(0, 0.006, ZMID); scene.add(guide);
 // 방 바닥(불투명)
 const roomFloorTex = canvasTex(512, 512, (g, w, h) => {
@@ -369,25 +373,25 @@ const roomFloorTex = canvasTex(512, 512, (g, w, h) => {
 roomFloorTex.wrapS = roomFloorTex.wrapT = THREE.RepeatWrapping; roomFloorTex.repeat.set(4, 4);
 
 // 천장: 어두운 판 + 가로 빛막대
-const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, LEN), new THREE.MeshStandardMaterial({ color: 0x1b2140, roughness: 0.85, envMapIntensity: 0.35 }));
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, LEN), new THREE.MeshStandardMaterial({ color: 0x15161d, roughness: 0.85, envMapIntensity: 0.35 }));
 ceil.rotation.x = Math.PI / 2; ceil.position.set(0, H, ZMID); scene.add(ceil);
-const barMat = basic(new THREE.Color(0.95, 0.97, 1.15));
+const barMat = basic(new THREE.Color(1.12, 1.05, 0.93));
 const barGeo = new THREE.BoxGeometry(W - 2.2, 0.025, 0.09);
 for (let zz = Z_START - 1.2; zz > Z_END + 0.5; zz -= 2.7) {
   const b = new THREE.Mesh(barGeo, barMat); b.position.set(0, H - 0.02, zz); scene.add(b);
 }
 // 복도 천장 조명: 9 m 마다 흰 점광원
 for (let zz = Z_START - 2; zz > Z_END - 2; zz -= 9) {
-  const L = new THREE.PointLight(0xf2f4ff, 14, 16, 1.4); L.position.set(0, H - 0.3, zz); scene.add(L);
+  const L = new THREE.PointLight(0xfff0dc, 14, 16, 1.4); L.position.set(0, H - 0.3, zz); scene.add(L);
 }
 // 벽 위 간접 조명(천장과 만나는 선)
 for (const sx of [-1, 1]) {
-  const cove = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, LEN - 2), basic(new THREE.Color(0.42, 0.5, 1.0)));
+  const cove = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, LEN - 2), basic(new THREE.Color(1.0, 0.72, 0.36)));
   cove.position.set(sx * (W / 2 - 0.02), H - 0.22, ZMID); scene.add(cove);
 }
 
 // 벽(문 구멍이 있는 상자들)
-const wallMat = new THREE.MeshStandardMaterial({ color: 0x2a3360, roughness: 0.5, metalness: 0.35, envMapIntensity: 0.7 });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x30323f, roughness: 0.55, metalness: 0.3, envMapIntensity: 0.7 });
 function wallBox(x, y, zc, w, h, d, mat = wallMat) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, zc); scene.add(m); return m;
 }
@@ -408,7 +412,7 @@ wallBox(0, H / 2, Z_END - 1, W + 0.5, H, T_W);   // 복도 끝
 wallBox(0, H / 2, Z_START + 1, W + 0.5, H, T_W); // 입구 뒤
 
 // 기둥 띠(문 사이) + 분야색 세로 빛줄, 걸레받이 빛줄
-const pilMat = new THREE.MeshStandardMaterial({ color: 0x333d70, roughness: 0.35, metalness: 0.55, envMapIntensity: 0.8 });
+const pilMat = new THREE.MeshStandardMaterial({ color: 0x5a4c36, roughness: 0.32, metalness: 0.75, envMapIntensity: 0.8 });
 function pilaster(side, zc, col) {
   const x = side * (W / 2 - 0.07);
   wallBox(x, H / 2, zc, 0.14, H, 0.46, pilMat);
@@ -420,7 +424,7 @@ for (const a of arches) {
   const uniq = [...new Set(zs)];
   for (const side of [-1, 1]) {
     pilaster(side, uniq[0] + GAP / 2, a.cat.color);
-    for (const zz of uniq) pilaster(side, zz - GAP / 2, a.cat.color);
+    // (문 사이 기둥 자리에는 수학 이야기 패널을 건다)
     // 걸레받이 빛줄(분야 구간)
     const zA = a.z0, zB = uniq[uniq.length - 1] - GAP / 2;
     const bb = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, zA - zB), basic(glow(a.cat.color, 0.9)));
@@ -476,6 +480,512 @@ function addArch(cat, zc) {
   }
   const lt = new THREE.PointLight(new THREE.Color(cat.color), 9, 11, 1.6); lt.position.set(0, H - 0.5, zc - 2.0); scene.add(lt); zoneLights.push(lt);
 }
+
+// ───────────────────────── 수학 체험센터 복도 꾸밈 ─────────────────────────
+// 벽: 분야마다 '수학 이야기' 패널 · 바닥: 수직선(소수는 금색) · 천장: 도는 정다면체 · 벽 위: 사인 곡선
+const KO = (px, w = 500) => `${w} ${px}px "Noto Sans KR"`;
+function mLine(g, pts, col, lw = 3, close = false) { g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = "round"; g.lineCap = "round"; poly(g, pts, close); g.stroke(); }
+function mCurve(g, f, a, b, col, lw = 3, n = 200) {
+  const pts = []; for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; pts.push(f(t)); }
+  mLine(g, pts, col, lw);
+}
+// 위첨자 ^{ } · 아래첨자 _{ } 가 있는 한 줄 수식
+function fml(g, str, cx, y, size, col, maxW = 1e9) {
+  const parts = []; const re = /([\^_])\{([^}]*)\}/g; let i = 0, m;
+  while ((m = re.exec(str))) { if (m.index > i) parts.push({ t: str.slice(i, m.index), k: 0 }); parts.push({ t: m[2], k: m[1] === "^" ? 1 : -1 }); i = re.lastIndex; }
+  if (i < str.length) parts.push({ t: str.slice(i), k: 0 });
+  const F = (px) => `700 ${px}px "Gowun Batang", "Times New Roman", serif`;
+  let wd;
+  for (;;) {
+    wd = 0; let prev = null;
+    for (const p of parts) {
+      g.font = F(p.k ? size * 0.6 : size); p.w = g.measureText(p.t).width;
+      if (p.k && prev && prev.k && prev.k !== p.k) { p.x = prev.x; wd = Math.max(wd, p.x + p.w); }   // ∫ 의 위·아래 끝은 같은 자리에
+      else { p.x = wd; wd += p.w; }
+      prev = p;
+    }
+    if (wd <= maxW || size < 22) break; size -= 2;
+  }
+  g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = col;
+  for (const p of parts) { g.font = F(p.k ? size * 0.6 : size); g.fillText(p.t, cx - wd / 2 + p.x, y - p.k * size * 0.36); }
+}
+
+const GOLD = "#ffe28a", SKY = "#8fd0ff", PINK = "#ff8fb8", MINT = "#8be8b0", LILAC = "#c9b0ff", DIM = "rgba(233,237,255,.45)";
+const FACTS = {
+  geo: [
+    { n: "피타고라스 정리", f: "a² + b² = c²", d: "직각삼각형에서 빗변 위에 그린 정사각형의 넓이는 나머지 두 변 위에 그린 정사각형 넓이의 합과 같다.",
+      a(g) {
+        g.scale(0.82, 0.82); g.translate(-10, 10);
+        const A = [-40, -50], B = [80, 40], C = [-40, 40];
+        const sq = (p, fill, st) => { poly(g, p, true); g.fillStyle = fill; g.fill(); mLine(g, p, st, 3, true); };
+        sq([[-130, -50], A, C, [-130, 40]], "rgba(143,208,255,.22)", SKY);
+        sq([C, B, [80, 160], [-40, 160]], "rgba(139,232,176,.22)", MINT);
+        sq([A, B, [170, -80], [50, -170]], "rgba(255,226,138,.22)", GOLD);
+        poly(g, [A, B, C], true); g.fillStyle = "rgba(255,255,255,.16)"; g.fill(); mLine(g, [A, B, C], "#fff", 3.5, true);
+        label(g, "a²", -85, -5, SKY, "700 34px serif"); label(g, "b²", 20, 100, MINT, "700 34px serif"); label(g, "c²", 82, -70, GOLD, "700 34px serif");
+      } },
+    { n: "오일러 다면체 공식", f: "V − E + F = 2", d: "볼록다면체는 꼭짓점 수에서 모서리 수를 빼고 면의 수를 더하면 언제나 2 이다. 정육면체는 8 − 12 + 6 = 2.",
+      a(g) {
+        const pr = (x, y, z) => [x + y * 0.5, -z + y * 0.3 + 10], s = 85;
+        const V = (i) => pr(i & 1 ? s : -s, i & 2 ? s : -s, i & 4 ? s : -s);
+        for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) mLine(g, [V(i), V(i | b)], (i & 2) || b === 2 ? DIM : SKY, 3);
+        for (let i = 0; i < 8; i++) { glowOn(g, GOLD, 12); disc(g, ...V(i), 8, GOLD); glowOff(g); }
+      } },
+    { n: "정다면체는 다섯 개뿐", f: "4 · 6 · 8 · 12 · 20", d: "모든 면이 합동인 정다각형이고 꼭짓점마다 모인 면의 수가 같은 볼록다면체는 다섯 가지뿐이다. 천장에서 돌고 있는 입체를 찾아보자.",
+      a(g) {
+        const ng = (cx, cy, n, r, col, rot = -Math.PI / 2) => { const p = []; for (let i = 0; i < n; i++) p.push([cx + r * Math.cos(rot + i * TAU / n), cy + r * Math.sin(rot + i * TAU / n)]); poly(g, p, true); g.fillStyle = "rgba(255,255,255,.07)"; g.fill(); mLine(g, p, col, 3, true); return p; };
+        const xs = [-200, -100, 0, 100, 200], cols = [PINK, SKY, MINT, GOLD, LILAC], ns = [3, 4, 3, 5, 3], nm = ["정사면체", "정육면체", "정팔면체", "정십이면체", "정이십면체"];
+        xs.forEach((x, i) => {
+          const y = i % 2 ? 70 : -60;
+          const p = ng(x, y, i === 1 ? 6 : i === 2 ? 4 : i === 3 ? 10 : i === 4 ? 6 : 3, 46, cols[i], i === 2 ? 0 : -Math.PI / 2);
+          if (i === 0) for (const q of p) mLine(g, [[x, y], q], cols[i], 2);
+          if (i === 1) for (const k of [1, 3, 5]) mLine(g, [[x, y], p[k]], cols[i], 2);
+          if (i === 2) { mLine(g, [p[0], p[2]], cols[i], 2); mLine(g, [p[1], p[3]], DIM, 2); }
+          if (i === 3) ng(x, y, 5, 24, cols[i]);
+          if (i === 4) { const q = ng(x, y, 3, 26, cols[i]); for (let k = 0; k < 3; k++) { mLine(g, [q[k], p[2 * k]], cols[i], 2); mLine(g, [q[k], p[(2 * k + 1) % 6]], cols[i], 2); mLine(g, [q[k], p[(2 * k + 5) % 6]], cols[i], 2); } }
+          label(g, nm[i], x, y + 72, cols[i], KO(20));
+          label(g, `면 ${[4, 6, 8, 12, 20][i]}개`, x, y + 98, DIM, KO(18, 400));
+        });
+      } },
+    { n: "삼수선의 정리", f: "PO ⊥ α,  OH ⊥ l  ⇒  PH ⊥ l", d: "평면 밖의 점 P 에서 평면에 내린 수선의 발을 O, O 에서 평면 위의 직선 l 에 내린 수선의 발을 H 라 하면 PH 도 l 과 수직이다.",
+      a(g) {
+        const pl = [[-230, 120], [110, 120], [230, 10], [-110, 10]];
+        poly(g, pl, true); g.fillStyle = "rgba(143,208,255,.16)"; g.fill(); mLine(g, pl, SKY, 2.5, true);
+        const P = [-60, -150], O = [-60, 60], H = [85, 78];
+        mLine(g, [[40, 115], [150, 25]], "#fff", 3.5);
+        mLine(g, [P, O], GOLD, 3.5); mLine(g, [O, H], MINT, 3.5); glowOn(g, PINK, 12); mLine(g, [P, H], PINK, 3.5); glowOff(g);
+        for (const q of [P, O, H]) disc(g, ...q, 6, "#fff");
+        label(g, "P", P[0] - 20, P[1]); label(g, "O", O[0] - 20, O[1] + 4); label(g, "H", H[0] + 20, H[1] + 12); label(g, "l", 162, 14); label(g, "α", -190, 100);
+      } },
+    { n: "원뿔곡선", f: "원 · 타원 · 포물선 · 쌍곡선", d: "원뿔을 평면으로 자르면 자르는 기울기에 따라 네 가지 곡선이 나온다. 당들랭의 구는 그 초점이 어디인지 보여 준다.",
+      a(g) {
+        g.beginPath(); g.ellipse(-165, -10, 72, 46, 0, 0, TAU); g.strokeStyle = SKY; g.lineWidth = 3.5; g.stroke();
+        disc(g, -165 - 55, -10, 4.5, "#fff"); disc(g, -165 + 55, -10, 4.5, "#fff");
+        mCurve(g, (t) => [t, 70 - t * t / 22], -62, 62, GOLD, 3.5); disc(g, 0, 70 - 5.5, 4.5, "#fff");
+        for (const s of [-1, 1]) mCurve(g, (t) => [170 + s * 26 * Math.cosh(t), 34 * Math.sinh(t) - 10], -1.75, 1.75, PINK, 3.5);
+        disc(g, 170 - 43, -10, 4.5, "#fff"); disc(g, 170 + 43, -10, 4.5, "#fff");
+        label(g, "타원", -165, 120, SKY, KO(24)); label(g, "포물선", 0, 120, GOLD, KO(24)); label(g, "쌍곡선", 170, 120, PINK, KO(24));
+        label(g, "흰 점은 초점", 0, -135, DIM, KO(20, 400));
+      } },
+    { n: "공간에서 대각선의 길이", f: "d = √(a² + b² + c²)", d: "직육면체의 대각선 길이는 피타고라스 정리를 두 번 쓰면 구할 수 있다. 바닥의 대각선을 먼저 구하고 높이와 한 번 더.",
+      a(g) {
+        const pr = (x, y, z) => [x + y * 0.55 - 40, -z + y * 0.32 + 50], a = 190, b = 130, c = 150;
+        const V = (i) => pr(i & 1 ? a : 0, i & 2 ? -b : 0, i & 4 ? c : 0);
+        for (let i = 0; i < 8; i++) for (const k of [1, 2, 4]) if (!(i & k)) mLine(g, [V(i), V(i | k)], i === 2 || (i | k) === 2 ? DIM : SKY, 2.5);
+        mLine(g, [V(0), V(3)], MINT, 3); glowOn(g, GOLD, 14); mLine(g, [V(0), V(7)], GOLD, 4); glowOff(g);
+        disc(g, ...V(0), 6, "#fff"); disc(g, ...V(7), 6, "#fff");
+        label(g, "a", 60, 72); label(g, "b", 190, 30); label(g, "c", 172, -60); label(g, "d", -15, -45, GOLD);
+      } },
+    { n: "구와 원기둥", f: "V = ⁴⁄₃ πr³ ,  S = 4πr²", d: "아르키메데스는 구의 부피와 겉넓이가 구를 꼭 맞게 둘러싼 원기둥의 3분의 2 임을 알아내고 가장 자랑스러워했다.",
+      a(g) {
+        const r = 105;
+        g.strokeStyle = SKY; g.lineWidth = 3; g.beginPath(); g.ellipse(0, -r, r, 26, 0, 0, TAU); g.stroke();
+        g.beginPath(); g.ellipse(0, r, r, 26, 0, 0, Math.PI); g.stroke();
+        g.setLineDash([6, 6]); g.beginPath(); g.ellipse(0, r, r, 26, 0, Math.PI, TAU); g.stroke(); g.setLineDash([]);
+        mLine(g, [[-r, -r], [-r, r]], SKY, 3); mLine(g, [[r, -r], [r, r]], SKY, 3);
+        ball(g, 0, 0, r - 2, "#d9a94a"); g.globalAlpha = 0.5; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.ellipse(0, 0, r - 2, 24, 0, 0, Math.PI); g.stroke(); g.globalAlpha = 1;
+        mLine(g, [[0, 0], [r - 2, 0]], "#fff", 2.5); label(g, "r", 50, -16, "#fff");
+      } },
+    { n: "원주율 π", f: "π = 3.14159 26535 89793…", d: "원의 둘레를 지름으로 나눈 값. 원이 크든 작든 같고, 소수점 아래가 끝없이 이어지며 되풀이되지 않는 무리수이다.",
+      a(g) {
+        glowOn(g, SKY, 14); g.strokeStyle = SKY; g.lineWidth = 4; g.beginPath(); g.arc(-110, -10, 95, 0, TAU); g.stroke(); glowOff(g);
+        mLine(g, [[-205, -10], [-15, -10]], GOLD, 3.5); label(g, "지름 1", -110, -32, GOLD, KO(22));
+        mLine(g, [[30, 70], [30 + 3.14159 * 62, 70]], SKY, 4); mLine(g, [[30, 20], [30 + 62, 20]], GOLD, 3.5);
+        for (let k = 0; k <= 3; k++) mLine(g, [[30 + k * 62, 62], [30 + k * 62, 78]], "#fff", 2);
+        label(g, "지름", 61, -4, GOLD, KO(20)); label(g, "둘레 = 지름 × π", 128, 108, SKY, KO(22));
+      } },
+  ],
+  calc: [
+    { n: "오일러 공식", f: "e^{iπ} + 1 = 0", d: "e, i, π, 1, 0 — 가장 중요한 다섯 수가 한 식에 모인다. 지수가 허수이면 점이 원 위를 돈다. 각 θ 가 π 가 되면 점은 −1 에 닿는다.",
+      a(g) {
+        arrow(g, -190, 0, 190, 0, DIM, 2, 10); arrow(g, 0, 150, 0, -150, DIM, 2, 10);
+        glowOn(g, SKY, 12); g.strokeStyle = SKY; g.lineWidth = 3.5; g.beginPath(); g.arc(0, 0, 115, 0, TAU); g.stroke(); glowOff(g);
+        const t = 0.9, P = [115 * Math.cos(t), -115 * Math.sin(t)];
+        mLine(g, [[0, 0], P], GOLD, 3.5); g.strokeStyle = GOLD; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 34, -t, 0); g.stroke();
+        disc(g, ...P, 8, GOLD); disc(g, -115, 0, 8, PINK); disc(g, 115, 0, 6, "#fff");
+        label(g, "θ", 48, -20, GOLD); label(g, "−1", -140, 24, PINK); label(g, "1", 130, 24); label(g, "i", 16, -134);
+      } },
+    { n: "미분은 접선의 기울기", f: "f′(a) = lim_{h→0} [ f(a+h) − f(a) ] / h", d: "두 점을 잇는 직선에서 한 점을 다른 점으로 한없이 가까이 보내면 접선이 된다. 그 기울기가 순간변화율, 곧 미분계수이다.",
+      a(g) {
+        arrow(g, -220, 120, 220, 120, DIM, 2, 10); arrow(g, -190, 150, -190, -150, DIM, 2, 10);
+        const f = (x) => 110 - 0.0013 * (x + 190) * (x + 190) - 30 * Math.sin((x + 190) / 70);
+        mCurve(g, (x) => [x, f(x)], -190, 200, SKY, 3.5);
+        const a = -40, m = (f(a + 0.5) - f(a - 0.5));
+        mLine(g, [[a + 150, f(a + 150)], [a, f(a)]], DIM, 2.5); disc(g, a + 150, f(a + 150), 6, DIM);
+        glowOn(g, GOLD, 12); mLine(g, [[a - 130, f(a) - 130 * m], [a + 170, f(a) + 170 * m]], GOLD, 3.5); glowOff(g);
+        disc(g, a, f(a), 7, "#fff"); g.setLineDash([5, 5]); mLine(g, [[a, f(a)], [a, 120]], DIM, 2); g.setLineDash([]);
+        label(g, "a", a, 140); label(g, "접선", a + 165, f(a) + 170 * m - 22, GOLD, KO(22));
+      } },
+    { n: "미적분의 기본정리", f: "∫_{a}^{b} f(x) dx = F(b) − F(a)", d: "넓이를 구하는 적분과 기울기를 구하는 미분은 서로 거꾸로인 계산이다. 뉴턴과 라이프니츠가 각자 알아냈다.",
+      a(g) {
+        arrow(g, -220, 110, 220, 110, DIM, 2, 10); arrow(g, -190, 140, -190, -150, DIM, 2, 10);
+        const f = (x) => -20 - 70 * Math.sin((x + 60) / 85) - 0.12 * x;
+        g.beginPath(); g.moveTo(-110, 110); for (let x = -110; x <= 130; x += 4) g.lineTo(x, f(x)); g.lineTo(130, 110); g.closePath();
+        const gr = g.createLinearGradient(0, -120, 0, 110); gr.addColorStop(0, "rgba(255,226,138,.55)"); gr.addColorStop(1, "rgba(255,226,138,.08)"); g.fillStyle = gr; g.fill();
+        mCurve(g, (x) => [x, f(x)], -185, 200, SKY, 3.5);
+        mLine(g, [[-110, f(-110)], [-110, 110]], GOLD, 2.5); mLine(g, [[130, f(130)], [130, 110]], GOLD, 2.5);
+        label(g, "a", -110, 132); label(g, "b", 130, 132); label(g, "넓이", 10, 50, GOLD, KO(26, 700));
+      } },
+    { n: "테일러 급수", f: "sin x = x − x³/3! + x⁵/5! − x⁷/7! + ⋯", d: "매끄러운 함수는 다항식을 끝없이 더한 꼴로 쓸 수 있다. 항을 더할수록 다항식의 그래프가 사인 곡선에 더 멀리까지 달라붙는다.",
+      a(g) {
+        arrow(g, -235, 0, 235, 0, DIM, 2, 10); arrow(g, 0, 150, 0, -150, DIM, 2, 10);
+        const sx = 36, sy = 70, cl = (y) => Math.max(-150, Math.min(150, y));
+        const T = [(x) => x, (x) => x - x ** 3 / 6, (x) => x - x ** 3 / 6 + x ** 5 / 120, (x) => x - x ** 3 / 6 + x ** 5 / 120 - x ** 7 / 5040];
+        [PINK, MINT, LILAC, GOLD].forEach((c, i) => { g.save(); g.beginPath(); g.rect(-235, -148, 470, 296); g.clip(); mCurve(g, (x) => [x * sx, -T[i](x) * sy], -6.4, 6.4, c, 2.5); g.restore(); });
+        glowOn(g, "#fff", 10); mCurve(g, (x) => [x * sx, -Math.sin(x) * sy], -6.4, 6.4, "#fff", 4); glowOff(g);
+        label(g, "1항", 78, -128, PINK, KO(18)); label(g, "2항", 128, 128, MINT, KO(18)); label(g, "3항", 172, -128, LILAC, KO(18)); label(g, "4항", 214, 128, GOLD, KO(18));
+      } },
+    { n: "푸리에 급수", f: "f(x) = Σ ( a_{n} cos nx + b_{n} sin nx )", d: "되풀이되는 파동은 어떤 모양이든 사인과 코사인을 더해서 만들 수 있다. 소리 압축, 사진 압축, 통신이 모두 이 생각 위에 서 있다.",
+      a(g) {
+        arrow(g, -235, 0, 235, 0, DIM, 2, 10);
+        const sx = 36, sy = 95, sq = (x) => Math.sign(Math.sin(x));
+        const ptsq = []; for (let x = -6.3; x <= 6.3; x += 0.01) ptsq.push([x * sx, -sq(x) * sy * 0.785]); mLine(g, ptsq, DIM, 2.5);
+        const S = (N) => (x) => { let s = 0; for (let k = 1; k <= N; k += 2) s += Math.sin(k * x) / k; return s; };
+        mCurve(g, (x) => [x * sx, -S(1)(x) * sy], -6.3, 6.3, PINK, 2.5); mCurve(g, (x) => [x * sx, -S(3)(x) * sy], -6.3, 6.3, MINT, 2.5);
+        glowOn(g, GOLD, 10); mCurve(g, (x) => [x * sx, -S(15)(x) * sy], -6.3, 6.3, GOLD, 3.5, 600); glowOff(g);
+        label(g, "사인 1개", -170, -135, PINK, KO(20)); label(g, "2개", -80, -135, MINT, KO(20)); label(g, "8개를 더하면 네모 파동에 가까워진다", 0, 135, GOLD, KO(20));
+      } },
+    { n: "바젤 문제", f: "1 + 1/2² + 1/3² + 1/4² + ⋯ = π²/6", d: "제곱수의 역수를 끝없이 더했는데 원주율이 나타난다. 여러 수학자가 풀지 못한 이 합을 오일러가 처음 구했다.",
+      a(g) {
+        let x = -228; const base = 110, u = 152, cols = [GOLD, SKY, MINT, PINK, LILAC];
+        for (let n = 1; n <= 8; n++) {
+          const s = u / n; g.fillStyle = cols[(n - 1) % 5]; g.globalAlpha = 0.28; g.fillRect(x, base - s, s, s); g.globalAlpha = 1;
+          g.strokeStyle = cols[(n - 1) % 5]; g.lineWidth = 2.5; g.strokeRect(x, base - s, s, s);
+          if (n <= 3) label(g, n === 1 ? "1" : `1/${n}²`, x + s / 2, base - s / 2, "#fff", `700 ${n === 1 ? 44 : 32 - n * 5}px serif`);
+          x += s + 4;
+        }
+        label(g, "정사각형 넓이를 모두 더하면 1.6449…", 0, -120, DIM, KO(22, 400));
+      } },
+    { n: "자연상수 e", f: "e = lim_{n→∞} (1 + 1/n)^{n} = 2.71828…", d: "이자를 쉬지 않고 잘게 나누어 붙일 때 원금이 불어나는 한계이다. 지수함수 y = eˣ 은 미분해도 자기 자신이 된다.",
+      a(g) {
+        arrow(g, -220, 120, 220, 120, DIM, 2, 10); arrow(g, -60, 150, -60, -150, DIM, 2, 10);
+        const X = (x) => -60 + x * 75, Y = (y) => 120 - y * 36;
+        glowOn(g, GOLD, 12); mCurve(g, (x) => [X(x), Y(Math.exp(x))], -2.1, 1.98, GOLD, 4); glowOff(g);
+        mLine(g, [[X(-1), Y(0)], [X(1.6), Y(2.6)]], SKY, 2.5);
+        disc(g, X(0), Y(1), 6, "#fff"); disc(g, X(1), Y(Math.E), 6, "#fff");
+        g.setLineDash([5, 5]); mLine(g, [[X(1), Y(Math.E)], [X(1), Y(0)]], DIM, 2); mLine(g, [[X(1), Y(Math.E)], [X(0), Y(Math.E)]], DIM, 2); g.setLineDash([]);
+        label(g, "1", X(1), 140); label(g, "e", X(0) - 18, Y(Math.E)); label(g, "1", X(0) - 18, Y(1) - 6);
+        label(g, "x = 0 에서 접선의 기울기 1", X(1.75), Y(1.3), SKY, KO(19));
+      } },
+    { n: "리만 제타 함수", f: "ζ(s) = 1 + 1/2^{s} + 1/3^{s} + 1/4^{s} + ⋯", d: "소수의 분포를 품고 있는 함수. 자명하지 않은 영점이 모두 실수부가 1/2 인 직선 위에 있다는 리만 가설은 아직 아무도 증명하지 못했다.",
+      a(g) {
+        g.fillStyle = "rgba(143,208,255,.12)"; g.fillRect(-60, -150, 120, 300);
+        arrow(g, -220, 130, 220, 130, DIM, 2, 10); arrow(g, -60, 150, -60, -150, DIM, 2, 10);
+        mLine(g, [[60, -150], [60, 150]], DIM, 2); glowOn(g, GOLD, 12); mLine(g, [[0, -150], [0, 150]], GOLD, 3); glowOff(g);
+        for (const y of [14.13, 21.02, 25.01, 30.42, 32.94, 37.59, 40.92]) { glowOn(g, PINK, 12); disc(g, 0, 130 - y * 6.4, 7, PINK); glowOff(g); }
+        label(g, "0", -60, 148, INK, "600 22px serif"); label(g, "1/2", 0, 148, GOLD, "600 20px serif"); label(g, "1", 60, 148, INK, "600 22px serif");
+        label(g, "영점", 48, -100, PINK, KO(22)); label(g, "임계선", 140, -20, GOLD, KO(22));
+      } },
+  ],
+  chaos: [
+    { n: "나비 효과", f: "x′ = σ(y − x),  y′ = x(ρ − z) − y,  z′ = xy − βz", d: "처음 상태의 아주 작은 차이가 시간이 지나면 전혀 다른 결과로 자란다. 1963년 기상학자 로렌츠가 날씨 모형에서 발견했다.",
+      a(g) {
+        let x = 0.1, y = 0, z = 0; const dt = 0.006, pts = [];
+        for (let i = 0; i < 5200; i++) { const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - 8 / 3 * z; x += dx * dt; y += dy * dt; z += dz * dt; if (i > 200) pts.push([x * 9.5, -(z - 25) * 6]); }
+        g.globalAlpha = 0.9; for (let i = 0; i < pts.length - 1; i += 1) { g.strokeStyle = `hsl(${320 + (i / pts.length) * 80},90%,72%)`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(...pts[i]); g.lineTo(...pts[i + 1]); g.stroke(); }
+        g.globalAlpha = 1;
+      } },
+    { n: "로지스틱 사상", f: "x_{n+1} = r x_{n} (1 − x_{n})", d: "식은 이렇게 단순한데, r 를 키우면 값이 2개, 4개, 8개로 갈라지다가 마침내 혼돈에 빠진다. 혼돈 속에도 질서의 창이 다시 열린다.",
+      a(g) {
+        arrow(g, -235, 145, 235, 145, DIM, 2, 10);
+        g.fillStyle = "rgba(255,160,205,.6)";
+        for (let c = 0; c < 460; c++) {
+          const r = 2.7 + (1.3 * c) / 460; let x = 0.5;
+          for (let i = 0; i < 260; i++) { x = r * x * (1 - x); if (i > 140) g.fillRect(-230 + c, 140 - x * 280, 1.1, 1.1); }
+        }
+        label(g, "r", 222, 128); label(g, "3", -230 + 0.3 / 1.3 * 460, 162, INK, "600 20px serif"); label(g, "3.57", -230 + 0.87 / 1.3 * 460, 162, INK, "600 20px serif"); label(g, "4", 228, 162, INK, "600 20px serif");
+      } },
+    { n: "파이겐바움 상수", f: "δ = 4.66920 16091…", d: "갈라지는 간격은 매번 약 4.669분의 1로 줄어든다. 놀랍게도 전혀 다른 식에서도 똑같은 수가 나온다. 혼돈으로 가는 길의 보편 상수이다.",
+      a(g) {
+        const br = (x, y, w, h, d) => { if (d > 5) return; mLine(g, [[x, y], [x + w, y]], d ? [SKY, MINT, GOLD, PINK, LILAC][d - 1] : "#fff", Math.max(1.5, 4 - d * 0.6));
+          for (const s of [-1, 1]) { const y2 = y + s * h; mLine(g, [[x + w, y], [x + w, y2]], DIM, 1.5); br(x + w, y2, w / 2.2, h / 2.3, d + 1); } };
+        br(-225, -10, 180, 74, 0);
+        const xs = [-45, -45 + 180 / 2.2, -45 + 180 / 2.2 + 180 / 4.84];
+        for (const q of xs) { g.setLineDash([4, 5]); mLine(g, [[q, -150], [q, 158]], DIM, 1.2); g.setLineDash([]); }
+        mLine(g, [[xs[0], 158], [xs[1], 158]], GOLD, 4); mLine(g, [[xs[1], 158], [xs[2], 158]], PINK, 4);
+        label(g, "긴 간격 ÷ 짧은 간격 → δ", -105, -150, DIM, KO(20, 400));
+      } },
+    { n: "이중 진자", f: "정해진 법칙, 예측할 수 없는 미래", d: "진자 끝에 진자를 하나 더 달았을 뿐인데 움직임이 혼돈이 된다. 운동 방정식은 정확히 알지만 처음 각도를 조금만 바꿔도 궤적이 완전히 달라진다.",
+      a(g) {
+        const sim = (a0, col, al) => {
+          let a = a0, b = 2.6, wa = 0, wb = 0; const G = 9.8, dt = 0.004, L = 62, pts = [];
+          for (let i = 0; i < 4200; i++) {
+            const d = a - b, den = 3 - Math.cos(2 * d);
+            const aa = (-3 * G * Math.sin(a) - G * Math.sin(a - 2 * b) - 2 * Math.sin(d) * (wb * wb + wa * wa * Math.cos(d))) / den;
+            const ab = (2 * Math.sin(d) * (2 * wa * wa + 2 * G * Math.cos(a) + wb * wb * Math.cos(d))) / den;
+            wa += aa * dt; wb += ab * dt; a += wa * dt; b += wb * dt;
+            pts.push([L * (Math.sin(a) + Math.sin(b)), -20 + L * (Math.cos(a) + Math.cos(b)), a, b]);
+          }
+          g.globalAlpha = al; mLine(g, pts, col, 1.6); g.globalAlpha = 1; return pts[pts.length - 1];
+        };
+        sim(2.201, SKY, 0.55); const e = sim(2.2, PINK, 0.8), L = 62;
+        const j = [L * Math.sin(e[2]), -20 + L * Math.cos(e[2])];
+        mLine(g, [[0, -20], j, [e[0], e[1]]], "#fff", 4); disc(g, 0, -20, 6, "#fff"); ball(g, ...j, 11, "#ffd76a"); ball(g, e[0], e[1], 11, "#ff8fb8");
+        label(g, "처음 각도 차이 0.001", 120, -140, DIM, KO(19, 400));
+      } },
+    { n: "보이드의 세 규칙", f: "분리 · 정렬 · 응집", d: "너무 가까우면 떨어지고, 이웃과 방향을 맞추고, 무리 한가운데로 모인다. 대장이 없어도 이 세 규칙만으로 새 떼의 군무가 나타난다.",
+      a(g) {
+        const bd = (x, y, a, col, s = 1) => { g.save(); g.translate(x, y); g.rotate(a); poly(g, [[16 * s, 0], [-10 * s, 8 * s], [-5 * s, 0], [-10 * s, -8 * s]], true); g.fillStyle = col; g.fill(); g.restore(); };
+        const r = aRng(7);
+        for (let i = 0; i < 46; i++) { const t = r() * TAU, q = Math.sqrt(r()); bd(-10 + Math.cos(t) * q * 215, -40 + Math.sin(t) * q * 85, -0.25 + (r() - 0.5) * 0.5 + Math.cos(t) * 0.15, `hsl(${200 + r() * 140},85%,75%)`, 0.75 + r() * 0.4); }
+        const cs = [-150, 0, 150], nm = ["분리", "정렬", "응집"], cl = [PINK, SKY, GOLD];
+        cs.forEach((x, i) => {
+          const y = 105; label(g, nm[i], x, y + 42, cl[i], KO(22, 700));
+          if (i === 0) { bd(x - 14, y, Math.PI, cl[i]); bd(x + 14, y, 0, cl[i]); }
+          if (i === 1) { bd(x - 22, y - 8, -0.5, cl[i]); bd(x + 4, y + 2, -0.5, cl[i]); bd(x + 30, y - 10, -0.5, cl[i]); }
+          if (i === 2) { bd(x - 30, y, 0, cl[i]); bd(x + 30, y, Math.PI, cl[i]); disc(g, x, y, 4, "#fff"); }
+        });
+      } },
+    { n: "에르고드성", f: "시간 평균 = 공간 평균", d: "한 입자를 아주 오래 따라가며 낸 평균이, 한순간에 전체를 둘러보고 낸 평균과 같아지는 성질이다. 통계역학과 확률론의 바탕이 된다.",
+      a(g) {
+        g.strokeStyle = SKY; g.lineWidth = 3; g.strokeRect(-200, -140, 400, 280);
+        let x = -150, y = -20, vx = 1, vy = 0.6180339; const pts = [];
+        for (let i = 0; i < 5200; i++) { x += vx * 2.2; y += vy * 2.2; if (x < -196 || x > 196) vx = -vx; if (y < -136 || y > 136) vy = -vy; pts.push([x, y]); }
+        g.globalAlpha = 0.55; mLine(g, pts, GOLD, 1.2); g.globalAlpha = 1;
+        glowOn(g, "#fff", 14); disc(g, x, y, 8, "#fff"); glowOff(g);
+      } },
+  ],
+  fractal: [
+    { n: "만델브로 집합", f: "z_{n+1} = z_{n}² + c", d: "0 에서 시작해 이 계산을 되풀이해도 멀리 달아나지 않는 복소수 c 를 모은 것이다. 경계는 아무리 확대해도 새로운 무늬가 끝없이 나온다.",
+      a(g) {
+        const w = 368, h = 264, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const c2 = cv.getContext("2d"), im = c2.createImageData(w, h);
+        for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+          const cr = -2.25 + (px / w) * 3.2, ci = -1.15 + (py / h) * 2.3; let zr = 0, zi = 0, k = 0;
+          while (k < 90 && zr * zr + zi * zi < 16) { const t = zr * zr - zi * zi + cr; zi = 2 * zr * zi + ci; zr = t; k++; }
+          const o = (py * w + px) * 4;
+          if (k === 90) { im.data[o] = 12; im.data[o + 1] = 14; im.data[o + 2] = 34; }
+          else { const s = (k + 1 - Math.log2(Math.log(Math.sqrt(zr * zr + zi * zi)))) / 26; im.data[o] = 30 + 225 * Math.min(1, s * 0.9) ** 1.2; im.data[o + 1] = 40 + 190 * Math.min(1, s) ** 0.8; im.data[o + 2] = 90 + 150 * Math.min(1, s * 1.6) ** 0.5; }
+          im.data[o + 3] = 255;
+        }
+        c2.putImageData(im, 0, 0); g.imageSmoothingQuality = "high"; g.save(); rrect(g, -240, -172, 480, 344, 18); g.clip(); g.drawImage(cv, -240, -172, 480, 344); g.restore();
+      } },
+    { n: "코흐 눈송이", f: "차원 = log 4 / log 3 ≈ 1.26", d: "변마다 가운데 3분의 1 에 작은 정삼각형을 끝없이 붙인다. 둘레는 무한히 길어지는데 넓이는 처음 삼각형의 1.6배에서 멈춘다.",
+      a(g) {
+        const seg = (a, b, d, out) => { if (!d) { out.push(b); return; }
+          const dx = (b[0] - a[0]) / 3, dy = (b[1] - a[1]) / 3, p = [a[0] + dx, a[1] + dy], q = [a[0] + 2 * dx, a[1] + 2 * dy];
+          const m = [p[0] + dx * 0.5 + dy * 0.866, p[1] + dy * 0.5 - dx * 0.866];
+          seg(a, p, d - 1, out); seg(p, m, d - 1, out); seg(m, q, d - 1, out); seg(q, b, d - 1, out); };
+        const R = 185, T = [0, 1, 2].map((i) => [R * Math.cos(-Math.PI / 2 + i * TAU / 3), 45 + R * Math.sin(-Math.PI / 2 + i * TAU / 3)]);
+        const out = [T[0]]; seg(T[0], T[1], 4, out); seg(T[1], T[2], 4, out); seg(T[2], T[0], 4, out);
+        poly(g, out, true); g.fillStyle = "rgba(139,232,176,.16)"; g.fill(); glowOn(g, MINT, 12); mLine(g, out, MINT, 2.2, true); glowOff(g);
+      } },
+    { n: "시에르핀스키 삼각형", f: "차원 = log 3 / log 2 ≈ 1.58", d: "삼각형의 가운데를 덜어 내고, 남은 세 삼각형에서 또 가운데를 덜어 낸다. 끝없이 하면 넓이는 0 이 되지만 무늬는 남는다.",
+      a(g) {
+        const tri = (a, b, c, d) => { if (!d) { poly(g, [a, b, c], true); g.fill(); return; }
+          const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; tri(a, m(a, b), m(a, c), d - 1); tri(m(a, b), b, m(b, c), d - 1); tri(m(a, c), m(b, c), c, d - 1); };
+        const gr = g.createLinearGradient(-180, 150, 180, -160); gr.addColorStop(0, SKY); gr.addColorStop(0.5, MINT); gr.addColorStop(1, GOLD); g.fillStyle = gr;
+        tri([0, -165], [190, 160], [-190, 160], 6);
+      } },
+    { n: "멩거 스펀지", f: "차원 = log 20 / log 3 ≈ 2.73", d: "정육면체를 27개로 나누어 가운데 7개를 빼고, 남은 20개마다 같은 일을 되풀이한다. 부피는 0 으로, 겉넓이는 무한대로 간다.",
+      a(g) {
+        const N = 27, s = 120 / N * 1.0, hole = (i, j) => { for (; i || j; i = (i / 3) | 0, j = (j / 3) | 0) if (i % 3 === 1 && j % 3 === 1) return true; return false; };
+        const face = (o, u, v, col) => { for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { if (hole(i, j)) continue;
+          poly(g, [[o[0] + u[0] * i + v[0] * j, o[1] + u[1] * i + v[1] * j], [o[0] + u[0] * (i + 1) + v[0] * j, o[1] + u[1] * (i + 1) + v[1] * j], [o[0] + u[0] * (i + 1) + v[0] * (j + 1), o[1] + u[1] * (i + 1) + v[1] * (j + 1)], [o[0] + u[0] * i + v[0] * (j + 1), o[1] + u[1] * i + v[1] * (j + 1)]], true); g.fillStyle = col; g.fill(); } };
+        const a = 5.6, ux = [a * 0.92, a * 0.42], uy = [-a * 0.92, a * 0.42], uz = [0, a * 1.02];
+        const top = [0, -168];
+        face(top, ux, uy, "#a9f0c6");
+        face([top[0] + uy[0] * N, top[1] + uy[1] * N], ux, uz, "#55b98a");
+        face([top[0] + ux[0] * N + uy[0] * N, top[1] + ux[1] * N + uy[1] * N], [-uy[0], -uy[1]], uz, "#2f7f66");
+      } },
+  ],
+  topo: [
+    { n: "뫼비우스 띠", f: "면도 하나, 모서리도 하나", d: "종이 띠를 한 번 꼬아서 붙이면 안쪽과 바깥쪽의 구분이 사라진다. 한가운데를 따라 가위로 자르면 둘로 나뉘지 않고 긴 고리 하나가 된다.",
+      a(g) {
+        const P = (u, v) => { const R = 135, w = 52, x = (R + v * w * Math.cos(u / 2)) * Math.cos(u), y = (R + v * w * Math.cos(u / 2)) * Math.sin(u), z = v * w * Math.sin(u / 2); return [x * 1.25, y * 0.5 - z * 0.95 + 5]; };
+        for (let i = 0; i < 120; i++) { const u0 = (i / 120) * TAU, u1 = ((i + 1) / 120) * TAU;
+          poly(g, [P(u0, -1), P(u1, -1), P(u1, 1), P(u0, 1)], true); g.fillStyle = `hsla(${255 + 70 * Math.sin(u0 / 2)},80%,${58 + 16 * Math.cos(u0)}%,.5)`; g.fill(); }
+        mCurve(g, (u) => P(u, 1), 0, TAU, "#fff", 2.5, 240); mCurve(g, (u) => P(u, -1), 0, TAU, "#fff", 2.5, 240);
+        g.setLineDash([7, 7]); mCurve(g, (u) => P(u, 0), 0, TAU, GOLD, 2, 240); g.setLineDash([]);
+      } },
+    { n: "사원수", f: "i² = j² = k² = ijk = −1", d: "1843년 해밀턴이 다리를 건너다 떠올린, 네 성분으로 된 수이다. 곱하는 순서를 바꾸면 값이 달라진다. 3차원 회전을 계산할 때 게임과 우주선에서 쓰인다.",
+      a(g) {
+        const O = [0, 30]; arrow(g, ...O, 170, 80, PINK, 3.5); arrow(g, ...O, -160, 95, MINT, 3.5); arrow(g, ...O, 0, -150, SKY, 3.5);
+        label(g, "i", 188, 88, PINK, "italic 700 34px serif"); label(g, "j", -178, 104, MINT, "italic 700 34px serif"); label(g, "k", 0, -168, SKY, "italic 700 34px serif");
+        g.strokeStyle = GOLD; g.lineWidth = 3; glowOn(g, GOLD, 10); g.beginPath(); g.ellipse(0, -75, 62, 20, 0, 0.5, TAU - 0.35); g.stroke(); glowOff(g);
+        const e = [62 * Math.cos(-0.35), -75 + 20 * Math.sin(-0.35)]; poly(g, [[e[0] + 4, e[1] + 14], [e[0] - 13, e[1] - 4], [e[0] + 10, e[1] - 8]], true); g.fillStyle = GOLD; g.fill();
+        label(g, "ij = k,  ji = −k", 140, -128, DIM, "italic 600 24px serif");
+      } },
+    { n: "4차원 초입방체", f: "꼭짓점 16 · 모서리 32 · 면 24 · 방 8", d: "점을 밀면 선분, 선분을 밀면 정사각형, 정사각형을 밀면 정육면체가 된다. 정육면체를 네 번째 방향으로 한 번 더 밀면 초입방체가 된다.",
+      a(g) {
+        const pr = (x, y, z, s) => [(x + y * 0.42) * s, (-z + y * 0.3) * s + 6];
+        const V = (i) => pr(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 52 : 118);
+        for (let i = 0; i < 16; i++) for (const b of [1, 2, 4, 8]) if (!(i & b)) mLine(g, [V(i), V(i | b)], b === 8 ? GOLD : i & 8 ? PINK : LILAC, b === 8 ? 1.8 : 3);
+        for (let i = 0; i < 16; i++) disc(g, ...V(i), 5, "#fff");
+      } },
+    { n: "호프 올뭉치", f: "S³ → S²", d: "4차원 속에 있는 3차원 구는 서로 고리처럼 걸린 원들로 빈틈없이 채울 수 있다. 어느 두 원을 골라도 꼭 한 번씩 걸려 있다.",
+      a(g) {
+        for (let k = 0; k < 14; k++) { const a = (k / 14) * TAU;
+          g.save(); g.translate(Math.cos(a) * 62, Math.sin(a) * 62); g.rotate(a + Math.PI / 2 + 0.5);
+          g.strokeStyle = `hsl(${(k / 14) * 360},85%,72%)`; g.lineWidth = 3; glowOn(g, g.strokeStyle, 8); g.beginPath(); g.ellipse(0, 0, 100, 44, 0, 0, TAU); g.stroke(); glowOff(g); g.restore(); }
+      } },
+  ],
+  art: [
+    { n: "황금비", f: "φ = (1 + √5) / 2 = 1.61803…", d: "전체와 긴 부분의 비가 긴 부분과 짧은 부분의 비와 같아지게 나눈 비율이다. 황금 직사각형에서 정사각형을 잘라 내면 다시 황금 직사각형이 남는다.",
+      a(g) {
+        let w = 440, h = 440 / 1.6180339, x = -220, y = -h / 2;
+        g.strokeStyle = DIM; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+        glowOn(g, GOLD, 12); g.strokeStyle = GOLD; g.lineWidth = 4; g.beginPath();
+        for (let k = 0; k < 9; k++) {
+          const d = k % 4;
+          if (d === 0) { g.arc(x + h, y + h, h, Math.PI, 1.5 * Math.PI); x += h; w -= h; }
+          else if (d === 1) { g.arc(x, y + w, w, 1.5 * Math.PI, TAU); y += w; h -= w; }
+          else if (d === 2) { g.arc(x + w - h, y, h, 0, 0.5 * Math.PI); w -= h; }
+          else { g.arc(x + w, y + h - w, w, 0.5 * Math.PI, Math.PI); h -= w; }
+        }
+        g.stroke(); glowOff(g);
+        w = 440; h = 440 / 1.6180339; x = -220; y = -h / 2; g.strokeStyle = "rgba(233,237,255,.4)"; g.lineWidth = 1.6;
+        for (let k = 0; k < 8; k++) { const d = k % 4;
+          if (d === 0) { g.strokeRect(x, y, h, h); x += h; w -= h; } else if (d === 1) { g.strokeRect(x, y, w, w); y += w; h -= w; }
+          else if (d === 2) { g.strokeRect(x + w - h, y, h, h); w -= h; } else { g.strokeRect(x, y + h - w, w, w); h -= w; } }
+      } },
+    { n: "피보나치 수열", f: "1, 1, 2, 3, 5, 8, 13, 21, 34, …", d: "앞의 두 수를 더해 다음 수를 만든다. 해바라기 씨앗은 137.5° 씩 돌며 자리를 잡는데, 그 나선의 수를 세면 이웃한 피보나치 수가 나온다.",
+      a(g) {
+        for (let n = 1; n < 520; n++) { const r = 6.6 * Math.sqrt(n), a = n * 2.3999632; disc(g, r * Math.cos(a), r * Math.sin(a), 2.2 + r / 62, `hsl(${38 + (n % 21) * 1.2},${70 + (n % 13)}%,${52 + (r / 150) * 22}%)`); }
+      } },
+    { n: "심장 곡선", f: "r = 1 − sin θ", d: "원이 같은 크기의 다른 원 둘레를 따라 구를 때 원 위의 한 점이 그리는 곡선이다. 컵 속에 비친 빛의 무늬에서도 볼 수 있다.",
+      a(g) {
+        const P = (t) => { const r = 92 * (1 - Math.sin(t)); return [r * Math.cos(t), -r * Math.sin(t) - 95]; };
+        const pts = []; for (let i = 0; i <= 240; i++) pts.push(P((i / 240) * TAU));
+        poly(g, pts, true); const gr = g.createRadialGradient(0, 0, 10, 0, 0, 190); gr.addColorStop(0, "rgba(255,143,184,.5)"); gr.addColorStop(1, "rgba(255,143,184,.08)"); g.fillStyle = gr; g.fill();
+        glowOn(g, PINK, 14); mLine(g, pts, PINK, 4, true); glowOff(g);
+        g.strokeStyle = DIM; g.lineWidth = 2; g.beginPath(); g.arc(0, -95 + 46, 46, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, -95 + 138, 46, 0, TAU); g.stroke(); disc(g, 0, 89, 6, "#fff");
+      } },
+    { n: "극소곡면", f: "평균곡률 H = 0", d: "철사 틀에 맺힌 비누막처럼, 주어진 테두리 안에서 넓이가 가장 작은 곡면이다. 모든 점에서 말안장처럼 서로 반대쪽으로 똑같이 휘어 있다.",
+      a(g) {
+        const c = 62, R = (y) => c * Math.cosh(y / c), T = 118;
+        for (let i = 0; i <= 10; i++) { const y = -T + (2 * T * i) / 10, r = R(y); g.strokeStyle = i === 0 || i === 10 ? "#fff" : `hsla(${190 + i * 9},85%,74%,.8)`; g.lineWidth = i === 0 || i === 10 ? 4 : 1.8; g.beginPath(); g.ellipse(0, y, r, r * 0.2, 0, 0, TAU); g.stroke(); }
+        for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU; mCurve(g, (y) => [R(y) * Math.cos(a), y + R(y) * 0.2 * Math.sin(a)], -T, T, "rgba(160,220,255,.5)", 1.5, 40); }
+      } },
+  ],
+};
+
+function factTex(f, cat, no) {
+  return canvasTex(1250, 780, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "rgb(17,20,40)"); bg.addColorStop(1, "rgb(9,11,24)");
+    g.fillStyle = bg; rrect(g, 5, 5, w - 10, h - 10, 30); g.fill();
+    g.save(); rrect(g, 5, 5, w - 10, h - 10, 30); g.clip(); g.fillStyle = cat.color; g.fillRect(0, 0, 14, h); g.restore();
+    g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 2.5; rrect(g, 5, 5, w - 10, h - 10, 30); g.stroke();
+    // 왼쪽: 그림(모눈종이 위)
+    g.fillStyle = "rgba(4,6,16,.55)"; rrect(g, 40, 30, 540, 720, 22); g.fill();
+    g.save(); rrect(g, 40, 30, 540, 720, 22); g.clip(); g.strokeStyle = "rgba(170,185,255,.06)"; g.lineWidth = 1;
+    for (let x = 40; x < 580; x += 36) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x, 750); g.stroke(); }
+    for (let y = 30; y < 750; y += 36) { g.beginPath(); g.moveTo(40, y); g.lineTo(580, y); g.stroke(); }
+    g.restore();
+    g.save(); g.translate(310, 390); g.scale(1.12, 1.12); f.a(g); g.restore();
+    g.shadowBlur = 0; g.globalAlpha = 1; g.setLineDash([]);
+    // 오른쪽: 이름 · 식 · 설명
+    const X = 620, RW = w - X - 44;
+    g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = cat.color; g.font = KO(27, 500);
+    g.fillText(`수학 이야기 ${String(no).padStart(2, "0")}`, X, 66);
+    g.textAlign = "right"; g.fillStyle = "rgba(233,237,255,.45)"; g.fillText(cat.name, w - 44, 66);
+    g.textAlign = "left"; g.fillStyle = "#f3f5fd"; let fs = 70; g.font = `700 ${fs}px "Gowun Batang"`;
+    while (g.measureText(f.n).width > RW && fs > 36) { fs -= 2; g.font = `700 ${fs}px "Gowun Batang"`; }
+    g.fillText(f.n, X, 152);
+    g.fillStyle = "rgba(255,226,138,.09)"; rrect(g, X - 10, 212, RW + 20, 96, 18); g.fill();
+    fml(g, f.f, X + RW / 2, 261, 44, GOLD, RW - 24);
+    g.textAlign = "left"; g.fillStyle = "#c6cbe6"; g.font = KO(39, 400);
+    wrapText(g, f.d, RW).slice(0, 7).forEach((ln, i) => g.fillText(ln, X, 380 + i * 59));
+  });
+}
+
+const isPrime = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+const mathSpin = [];
+// 점검용: ?facts 로 열면 패널 그림을 한 화면에 늘어놓는다
+function dbgFact(tex) {
+  if (!location.search.includes("facts")) return tex;
+  let d = document.getElementById("dbgFacts");
+  if (!d) { d = document.createElement("div"); d.id = "dbgFacts"; d.style.cssText = "position:fixed;inset:0;z-index:99;background:#000;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start"; document.body.appendChild(d); }
+  tex.image.style.width = "100%"; d.appendChild(tex.image); return tex;
+}
+function addMathDeco() {
+  // ① 벽 패널: 문 줄마다 양쪽 벽에 하나씩(문 다음 칸)
+  let no = 0;
+  for (const a of arches) {
+    const rows = [...new Set(slots.filter((s) => s.cat === a.cat).map((s) => s.z))], list = FACTS[a.cat.id] || [];
+    rows.forEach((rz, r) => {
+      for (const side of [-1, 1]) {
+        const f = list[r * 2 + (side > 0 ? 1 : 0)]; if (!f) continue;
+        const zc = rz - GAP / 2, x = side * (W / 2 - 0.03);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.93, 3.02), new THREE.MeshStandardMaterial({ color: 0x4a3f2e, roughness: 0.3, metalness: 0.8 }));
+        back.position.set(side * (W / 2 - 0.02), 1.75, zc); scene.add(back);
+        signPlane(2.9, 1.81, dbgFact(factTex(f, a.cat, ++no)), x - side * 0.03, 1.75, zc, side > 0 ? -Math.PI / 2 : Math.PI / 2);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 2.6), basic(glow(a.cat.color, 1.1)));   // 패널 위 그림 조명
+        lamp.position.set(side * (W / 2 - 0.1), 2.8, zc); scene.add(lamp);
+      }
+    });
+    // ② 천장: 줄마다 도는 정다면체(선으로만)
+    rows.forEach((rz, r) => {
+      const k = mathSpin.length % 5, R = 0.46;
+      const geo = [new THREE.TetrahedronGeometry(R * 1.15), new THREE.BoxGeometry(R * 1.25, R * 1.25, R * 1.25), new THREE.OctahedronGeometry(R * 1.1), new THREE.DodecahedronGeometry(R), new THREE.IcosahedronGeometry(R)][k];
+      const grp = new THREE.Group();
+      grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: glow(a.cat.color, 1.5) })));
+      grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(a.cat.color), transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide })));
+      grp.position.set(0, H - 0.95, rz - 0.6); scene.add(grp); mathSpin.push(grp);
+    });
+  }
+  // ③ 바닥 수직선: 1 m 마다 정수, 소수는 금색
+  const nMax = Math.floor(Z_START - 1.5 - (Z_END + 1.2));
+  for (let n = 0; n <= nMax; n++) {
+    const pr = isPrime(n), zc = Z_START - 1.5 - n;
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(pr ? 0.34 : 0.2, 0.022), basic(pr ? glow("#ffd76a", 1.1) : glow("#8d9bff", 0.5)));
+    tick.rotation.x = -Math.PI / 2; tick.position.set(0, 0.0065, zc); scene.add(tick);
+    const tex = canvasTex(160, 96, (g, w, h) => {
+      g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${pr ? 64 : 52}px "Gowun Batang", serif`;
+      if (pr) { g.shadowColor = "#ffd76a"; g.shadowBlur = 14; }
+      g.fillStyle = pr ? "#ffe28a" : "rgba(200,208,255,.55)"; g.fillText(String(n), w / 2, h / 2 + 4);
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0.42, 0.007, zc); scene.add(m);
+  }
+  const legend = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.4), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false,
+    map: canvasTex(960, 160, (g, w, h) => { g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(54, 500); g.fillStyle = "rgba(210,216,255,.75)"; g.fillText("바닥은 수직선 — ", w / 2 - 190, h / 2); g.fillStyle = "#ffe28a"; g.fillText("금색은 소수(素數)", w / 2 + 215, h / 2); }) }));
+  legend.rotation.x = -Math.PI / 2; legend.position.set(-1.75, 0.007, Z_START - 1.5); scene.add(legend);
+  // ④ 벽 위 사인 곡선 띠
+  for (const side of [-1, 1]) {
+    const pts = []; for (let zz = Z_START + 0.6; zz > Z_END - 0.6; zz -= 0.09) pts.push(new THREE.Vector3(side * (W / 2 - 0.03), H - 0.52 + 0.09 * Math.sin(zz * 2.3), zz));
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.008, 5), basic(glow("#ffd98a", 0.95)));
+    scene.add(tube);
+  }
+}
+function mathTick(t) {
+  for (let i = 0; i < mathSpin.length; i++) { const m = mathSpin[i]; m.rotation.y = t * 0.35 + i; m.rotation.x = t * 0.21 + i * 0.7; m.position.y = H - 0.95 + Math.sin(t * 0.8 + i) * 0.05; }
+}
+
+// '복도로 나가기' 막대: 끌어서 옮길 수 있고 자리는 이 기기에 기억한다(손잡이를 두 번 누르면 제자리)
+const placeLabBar = (() => {
+  const bar = document.getElementById("labBar"), KEY = "mc.backPos";
+  let pos = null, st = null, moved = false;
+  try { pos = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* 무시 */ }
+  const cl = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));
+  const put = () => {
+    if (!pos || typeof pos.x !== "number") { bar.style.left = bar.style.top = bar.style.transform = ""; return; }
+    const w = bar.offsetWidth || 300, h = bar.offsetHeight || 44;
+    bar.style.left = cl(pos.x * innerWidth, w / 2 + 6, innerWidth - w / 2 - 6) + "px";
+    bar.style.top = cl(pos.y * innerHeight, h / 2 + 6, innerHeight - h / 2 - 6) + "px";
+    bar.style.transform = "translate(-50%,-50%)";
+  };
+  bar.querySelectorAll("a,button").forEach((el) => { el.draggable = false; });
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.button) return; const r = bar.getBoundingClientRect();
+    st = { x: e.clientX, y: e.clientY, cx: r.left + r.width / 2, cy: r.top + r.height / 2, id: e.pointerId }; moved = false;
+  });
+  bar.addEventListener("pointermove", (e) => {
+    if (!st || e.pointerId !== st.id) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (!moved) { if (Math.hypot(dx, dy) < 8) return; moved = true; try { bar.setPointerCapture(st.id); } catch (x) { /* 무시 */ } bar.classList.add("drag"); }
+    pos = { x: (st.cx + dx) / innerWidth, y: (st.cy + dy) / innerHeight }; put();
+  });
+  const end = () => {
+    if (!st) return; st = null; bar.classList.remove("drag");
+    if (moved) { try { localStorage.setItem(KEY, JSON.stringify(pos)); } catch (x) { /* 무시 */ } setTimeout(() => { moved = false; }, 0); }
+  };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+  bar.addEventListener("click", (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.getElementById("labGrip").addEventListener("dblclick", () => { pos = null; try { localStorage.removeItem(KEY); } catch (x) { /* 무시 */ } put(); });
+  addEventListener("resize", put);
+  return put;
+})();
 
 // 문
 const doors = [];      // {k, side, z, hinge, frameMat, base, pool}
@@ -896,7 +1406,7 @@ for (let i = 0; i < dustN; i++) {
 }
 const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
 const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ map: poolTex, size: 0.045, transparent: true, opacity: 0.55, depthWrite: false,
-  blending: THREE.AdditiveBlending, color: new THREE.Color(0.75, 0.8, 1.2) }));
+  blending: THREE.AdditiveBlending, color: new THREE.Color(1.15, 0.95, 0.7) }));
 scene.add(dust);
 
 // ───────────────────────── 방 ─────────────────────────
@@ -1057,7 +1567,7 @@ function openLab(k) {
   const p = P[k]; if (!p) return;
   lab.style.setProperty("--c", catOf(p.c).color);
   document.getElementById("labTab").href = p.u + "?from=gallery";
-  labFrame.src = p.u; lab.classList.add("show"); labOpen = true;
+  labFrame.src = p.u; lab.classList.add("show"); labOpen = true; placeLabBar();
   try { history.pushState({ lab: k }, "", "#" + slug(p) + "/lab"); } catch (e) { /* 무시 */ }
 }
 function closeLab(fromPop = false) {
@@ -1217,6 +1727,7 @@ function frame() {
   }
   camera.rotation.set(pitch, yaw, 0);
   if (room) room.deco.forEach((m, i) => { m.rotation.y = t * (0.5 + i * 0.2); m.rotation.x = t * 0.3; m.position.y = 1.15 + Math.sin(t * 1.4 + i) * 0.12; });
+  mathTick(t);
   zoneLights.forEach((l, i) => { l.intensity = 9 + Math.sin(t * 1.2 + i) * 1.5; });
   const pa = dustGeo.attributes.position.array;
   for (let i = 0; i < dustN; i++) {
@@ -1245,11 +1756,13 @@ addEventListener("resize", () => {
   } catch (e) { /* 글꼴이 없어도 계속 */ }
   arches.forEach((a) => addArch(a.cat, a.z));
   slots.forEach(addDoor);
+  addMathDeco();
   signPlane(4.4, 1.63, endTex(), 0, 2.3, Z_END - 0.86);
   signPlane(4.8, 0.9, welcomeTex(), 0, H - 0.75, Z_START + 0.85, Math.PI);   // 뒤돌면 보이는 입구 표지
   setMode("walk");
   const ld = document.getElementById("load"); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
   frame();
+  { const cm = new URLSearchParams(location.search).get("cam"); if (cm) { const v = cm.split(",").map(Number); camera.position.x = v[0]; camera.position.z = v[1]; yaw = (v[2] || 0) * Math.PI / 180; } }
   if (location.search.includes("dbg")) setInterval(() => { document.title = mode + " " + camera.position.toArray().map((v) => v.toFixed(2)).join(",") + " yaw " + yaw.toFixed(2); }, 100);
   const h = decodeURIComponent(location.hash.slice(1));
   if (h) { const k = P.findIndex((p) => slug(p) === h); if (k >= 0) setTimeout(() => enterRoom(k), 600); }
