@@ -1,10 +1,10 @@
-# 과학 3D 갤러리(index.html)를 틀로 삼아 수학 체험센터 index.html 을 조립한다.
+# 과학 3D 갤러리의 예전 복도 본체(_build/base.html, 2026-12-10 보관본)를 틀로 삼아 수학 체험센터 index.html 을 조립한다.
 #   py -3.12 _build/build.py
 import io, os
 
 here = os.path.dirname(os.path.abspath(__file__))
 rd = lambda p: io.open(p, encoding="utf-8").read()
-s = rd(os.path.join(here, "..", "..", "science-3d-gallery", "_build", "src.html"))
+s = rd(os.path.join(here, "base.html"))
 
 a = s.index("const CATS = ["); b = s.index("const catOf")
 s = s[:a] + rd(os.path.join(here, "cats.js")) + s[b:]
