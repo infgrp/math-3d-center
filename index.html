@@ -154,7 +154,7 @@ body.intro #brand, body.intro #tools, body.intro #zones, body.intro #hint, body.
   <iframe id="labFrame" title="체험관" allow="fullscreen; autoplay; xr-spatial-tracking; camera; microphone; accelerometer; gyroscope" allowfullscreen></iframe>
 </div>
 
-<div id="load"><div><b>3차원 수학 체험센터</b>복도의 불을 켜는 중…</div></div>
+<div id="load"></div>
 <div id="nogl"></div>
 
 <script type="module">
@@ -2183,7 +2183,7 @@ addEventListener("resize", () => {
   signPlane(4.8, 0.9, welcomeTex(), 0, H - 0.75, Z_START + 0.85, Math.PI);   // 뒤돌면 보이는 입구 표지
   setMode("walk");
   if (intro) intro.start();
-  const ld = document.getElementById("load"); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
+  const ld = document.getElementById("load"); ld.remove();
   frame();
   { const cm = new URLSearchParams(location.search).get("cam"); if (cm) { const v = cm.split(",").map(Number); camera.position.x = v[0]; camera.position.z = v[1]; yaw = (v[2] || 0) * Math.PI / 180; } }
   if (location.search.includes("dbg")) setInterval(() => { document.title = mode + " " + camera.position.toArray().map((v) => v.toFixed(2)).join(",") + " yaw " + yaw.toFixed(2); }, 100);

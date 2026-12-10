@@ -84,5 +84,8 @@ sub("#load { position: fixed;", "#brand, #tools, #zones, #hint, #pad { transitio
     + "body.intro #brand, body.intro #tools, body.intro #zones, body.intro #hint, body.intro #pad, body.intro #tip { opacity: 0 !important; pointer-events: none; }" + NL
     + "#introSkip { position: fixed; right: 18px; bottom: 18px; z-index: 8; padding: 9px 16px; border-radius: 999px; font-size: 14px; color: #fff; cursor: pointer; opacity: .8; }" + NL
     + "#load { position: fixed;")
+# 로딩 글자 화면은 쓰지 않는다 (빈 어두운 바탕만 있다가 첫 화면이 바로 시작)
+sub('<div id="load"><div><b>3차원 수학 체험센터</b>복도의 불을 켜는 중…</div></div>', '<div id="load"></div>')
+sub("ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);", "ld.remove();")
 io.open(os.path.join(here, "..", "index.html"), "w", encoding="utf-8", newline="").write(s)
 print("math corridor patched;", len(s), "bytes")
