@@ -4,7 +4,7 @@ import io, os
 
 here = os.path.dirname(os.path.abspath(__file__))
 rd = lambda p: io.open(p, encoding="utf-8").read()
-s = rd(os.path.join(here, "..", "..", "science-3d-gallery", "index.html"))
+s = rd(os.path.join(here, "..", "..", "science-3d-gallery", "_build", "src.html"))
 
 a = s.index("const CATS = ["); b = s.index("const catOf")
 s = s[:a] + rd(os.path.join(here, "cats.js")) + s[b:]
