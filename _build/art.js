@@ -1,6 +1,6 @@
 const ART = {
   // ── 공간도형 · 기하 ──
-  "space-figures-solid"(g) {
+  "space-geometry-solid"(g) {
     g.scale(0.9, 0.9);
     const pr = (x, y, z) => [x * 0.95 + y * 0.45, -z + y * 0.3 - x * 0.08];
     const quad = (pts, fill, st) => { poly(g, pts.map((p) => pr(...p)), true); g.fillStyle = fill; g.fill(); g.strokeStyle = st; g.lineWidth = 2.5; g.stroke(); };
@@ -377,5 +377,42 @@ const ART = {
     const Q = V.map(pr);
     for (let i = 0; i < 24; i++) for (let j = i + 1; j < 24; j++) { let d = 0; for (let k = 0; k < 4; k++) d += (V[i][k] - V[j][k]) ** 2; if (Math.abs(d - 2) < 0.01) { const w = (V[i][3] + V[j][3]) / 2; g.strokeStyle = w > 0.2 ? "#ffd98a" : w < -0.2 ? "#8fd0ff" : "#c9b0ff"; g.lineWidth = w > 0.2 ? 2.6 : 1.7; poly(g, [Q[i], Q[j]]); g.stroke(); } }
     for (const q of Q) disc(g, q[0], q[1], 3 + (q[2] + 1) * 1.6, "#fff");
+  },
+  // ── 2026-12 추가 (셋째 묶음) ──
+  "spherical-geometry-lab"(g) {
+    const R = 128; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = "rgba(60,90,170,.35)"; g.fill();
+    g.strokeStyle = "rgba(143,208,255,.4)"; g.lineWidth = 1.5;
+    for (const k of [0.33, 0.68, 1]) { g.beginPath(); g.ellipse(0, 0, R * k, R, 0, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(0, 0, R, R * k * 0.34, 0, 0, TAU); g.stroke(); }
+    const A = [-78, 62], B2 = [6, -98], C2 = [92, 48];
+    g.beginPath(); g.moveTo(...A); g.quadraticCurveTo(-66, -44, ...B2); g.quadraticCurveTo(84, -42, ...C2); g.quadraticCurveTo(6, 96, ...A); g.closePath();
+    g.fillStyle = "rgba(255,217,138,.32)"; g.fill(); glowOn(g, "#ffd98a", 14); g.strokeStyle = "#ffd98a"; g.lineWidth = 4.5; g.stroke(); glowOff(g);
+    disc(g, ...A, 7, "#ff8fb8"); disc(g, ...B2, 7, "#8be8b0"); disc(g, ...C2, 7, "#8fd0ff");
+    g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke();
+  },
+  "buffon-needle-3d"(g) {
+    g.save(); g.beginPath(); g.arc(0, 0, 134, 0, TAU); g.clip(); g.fillStyle = "rgba(205,179,138,.22)"; g.fillRect(-140, -140, 280, 280);
+    for (let x = -120; x <= 120; x += 48) { g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2; poly(g, [[x, -140], [x, 140]]); g.stroke(); }
+    let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < 46; i++) { const x = rnd() * 250 - 125, y = rnd() * 250 - 125, a = rnd() * Math.PI, h = 19, dx = h * Math.cos(a), dy = h * Math.sin(a);
+      const hit = Math.floor((x - dx + 120) / 48) !== Math.floor((x + dx + 120) / 48); g.strokeStyle = hit ? "#ff6f9f" : "#6fb4ee"; g.lineWidth = 3.2; g.lineCap = "round"; poly(g, [[x - dx, y - dy], [x + dx, y + dy]]); g.stroke(); }
+    g.restore();
+  },
+  "prime-spiral-3d"(g) {
+    const st = 9.5; let x = 0, y = 0, dx = 1, dy = 0, run = 1, done = 0, turns = 0;
+    const prime = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+    for (let n = 1; n <= 729; n++) {
+      if (prime(n)) disc(g, x * st, -y * st, 3.4, n % 4 === 1 ? "#8fd0ff" : "#ffd98a");
+      x += dx; y += dy; if (++done === run) { done = 0; [dx, dy] = [-dy, dx]; if (++turns % 2 === 0) run++; }
+    }
+    disc(g, 0, 0, 4.5, "#ff8fb8");
+  },
+  "hanoi-soma-puzzles"(g) {
+    g.fillStyle = "#8a6a3c"; g.fillRect(-135, 84, 270, 14);
+    for (const x of [-88, 0, 88]) { g.fillStyle = "#c9a45c"; g.fillRect(x - 3.5, -70, 7, 156); }
+    const cols = ["#c9b0ff", "#8fd0ff", "#8be8b0", "#ffd98a", "#ff8fb8"];
+    const dsc = (x, lv, w, c) => { g.fillStyle = c; glowOn(g, c, 8); g.beginPath(); g.roundRect(x - w / 2, 84 - (lv + 1) * 21, w, 19, 8); g.fill(); glowOff(g); };
+    dsc(-88, 0, 82, cols[0]); dsc(-88, 1, 66, cols[1]); dsc(-88, 2, 50, cols[2]); dsc(88, 0, 34, cols[3]);
+    g.save(); g.translate(0, -104); dsc(0, -4.9, 20, cols[4]); g.restore();
+    g.setLineDash([5, 6]); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.beginPath(); g.moveTo(-88, -36); g.quadraticCurveTo(-60, -118, -16, -106); g.stroke(); g.setLineDash([]);
   },
 };

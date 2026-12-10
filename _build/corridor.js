@@ -465,6 +465,25 @@ const FACTS = {
         for (let i = 0; i <= 10; i++) { const y = -T + (2 * T * i) / 10, r = R(y); g.strokeStyle = i === 0 || i === 10 ? "#fff" : `hsla(${190 + i * 9},85%,74%,.8)`; g.lineWidth = i === 0 || i === 10 ? 4 : 1.8; g.beginPath(); g.ellipse(0, y, r, r * 0.2, 0, 0, TAU); g.stroke(); }
         for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU; mCurve(g, (y) => [R(y) * Math.cos(a), y + R(y) * 0.2 * Math.sin(a)], -T, T, "rgba(160,220,255,.5)", 1.5, 40); }
       } },
+    { n: "울람 나선", f: "n² + n + 41", d: "수를 네모나게 감아 적고 소수만 남기면 비스듬한 줄무늬가 나타난다. 줄 하나는 이차식 하나에 해당한다. 오일러의 n² + n + 41 은 n 이 0 부터 39 일 때까지 모두 소수이다.",
+      a(g) {
+        const st = 11; let x = 0, y = 0, dx = 1, dy = 0, run = 1, done = 0, turns = 0;
+        const prime = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
+        for (let n = 1; n <= 841; n++) {
+          if (prime(n)) disc(g, x * st, -y * st, 4, GOLD); else disc(g, x * st, -y * st, 1.2, "rgba(233,237,255,.18)");
+          x += dx; y += dy; if (++done === run) { done = 0; [dx, dy] = [-dy, dx]; if (++turns % 2 === 0) run++; }
+        }
+        disc(g, 0, 0, 5, PINK);
+      } },
+    { n: "하노이 탑", f: "2^{n} − 1", d: "원판 n 개를 옮기려면 위의 n − 1 개를 옆으로 치우고, 가장 큰 원판을 옮긴 뒤, 치운 것을 다시 올려야 한다. 그래서 한 개 늘 때마다 횟수는 두 배보다 1 많아진다. 64개면 1초에 하나씩 옮겨도 5800억 년이 걸린다.",
+      a(g) {
+        g.fillStyle = "#8a6a3c"; g.fillRect(-225, 96, 450, 16);
+        for (const x of [-150, 0, 150]) { g.fillStyle = "#c9a45c"; g.fillRect(x - 4, -70, 8, 168); }
+        const cols = [LILAC, SKY, MINT, GOLD, PINK];
+        const dsc = (x, lv, w, c) => { g.fillStyle = c; glowOn(g, c, 8); g.beginPath(); g.roundRect(x - w / 2, 96 - (lv + 1) * 25, w, 22, 9); g.fill(); glowOff(g); };
+        dsc(-150, 0, 124, cols[0]); dsc(-150, 1, 100, cols[1]); dsc(-150, 2, 76, cols[2]); dsc(150, 0, 52, cols[3]); dsc(0, 0, 30, cols[4]);
+        label(g, "1, 3, 7, 15, 31, 63, …", 0, -120, "#fff", "700 30px serif");
+      } },
   ],
 };
 

@@ -72,5 +72,16 @@ for x, y, c in [
     ("color: new THREE.Color(0.75, 0.8, 1.2) }));", "color: new THREE.Color(1.15, 0.95, 0.7) }));", 1),
 ]:
     sub(x, y, c)
+# ── 첫 화면: 3D 글자가 날아와 제목을 만들고 복도로 들어가는 장면 (intro.js · glyphs.js) ──
+s = s.replace(chr(13) + NL, NL)
+BAR = "// " + "─" * 25 + " 매 프레임 " + "─" * 25
+sub("wallBox(0, H / 2, Z_START + 1, W + 0.5, H, T_W); // 입구 뒤", "const backWall = wallBox(0, H / 2, Z_START + 1, W + 0.5, H, T_W); // 입구 뒤")
+sub(BAR, rd(os.path.join(here, "glyphs.js")) + rd(os.path.join(here, "intro.js")) + BAR)
+sub("  camera.rotation.set(pitch, yaw, 0);" + NL + "  if (room) room.deco", '  if (mode === "intro") intro.tick(dt); else camera.rotation.set(pitch, yaw, 0);' + NL + "  if (room) room.deco")
+sub('  setMode("walk");' + NL + '  const ld = document.getElementById("load");', '  setMode("walk");' + NL + "  if (intro) intro.start();" + NL + '  const ld = document.getElementById("load");')
+sub("#load { position: fixed;", "#brand, #tools, #zones, #hint, #pad { transition: opacity .9s; }" + NL
+    + "body.intro #brand, body.intro #tools, body.intro #zones, body.intro #hint, body.intro #pad, body.intro #tip { opacity: 0 !important; pointer-events: none; }" + NL
+    + "#introSkip { position: fixed; right: 18px; bottom: 18px; z-index: 8; padding: 9px 16px; border-radius: 999px; font-size: 14px; color: #fff; cursor: pointer; opacity: .8; }" + NL
+    + "#load { position: fixed;")
 io.open(os.path.join(here, "..", "index.html"), "w", encoding="utf-8", newline="").write(s)
 print("math corridor patched;", len(s), "bytes")
