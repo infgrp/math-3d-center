@@ -1983,10 +1983,12 @@ const GLYPHS = {
   "터": { w: 0.88, d: "M0.173 0.213 Q0.145 0.218 0.131 0.242 Q0.117 0.267 0.117 0.3 L0.117 0.624 Q0.117 0.656 0.111 0.67 Q0.104 0.684 0.081 0.697 Q0.06 0.709 0.067 0.726 Q0.075 0.746 0.088 0.75 Q0.101 0.755 0.116 0.753 Q0.133 0.751 0.158 0.745 Q0.182 0.738 0.199 0.733 Q0.252 0.734 0.303 0.739 Q0.355 0.743 0.396 0.75 Q0.437 0.757 0.457 0.764 Q0.468 0.768 0.475 0.765 Q0.482 0.762 0.486 0.756 Q0.494 0.746 0.501 0.73 Q0.509 0.714 0.509 0.709 Q0.509 0.701 0.497 0.689 Q0.486 0.676 0.479 0.676 Q0.459 0.678 0.426 0.678 Q0.393 0.679 0.355 0.678 Q0.317 0.677 0.28 0.676 Q0.243 0.675 0.214 0.673 L0.214 0.539 Q0.249 0.54 0.286 0.542 Q0.323 0.545 0.355 0.549 Q0.387 0.554 0.404 0.56 Q0.424 0.567 0.435 0.552 Q0.443 0.542 0.451 0.529 Q0.458 0.517 0.458 0.512 Q0.457 0.503 0.448 0.492 Q0.438 0.481 0.431 0.48 Q0.406 0.483 0.368 0.483 Q0.331 0.483 0.29 0.482 Q0.249 0.481 0.214 0.479 L0.214 0.34 Q0.214 0.319 0.22 0.31 Q0.225 0.302 0.245 0.303 Q0.308 0.306 0.365 0.314 Q0.423 0.322 0.469 0.333 Q0.515 0.343 0.543 0.353 Q0.559 0.358 0.567 0.351 Q0.575 0.345 0.575 0.335 Q0.575 0.3 0.514 0.28 Q0.475 0.267 0.417 0.252 Q0.36 0.236 0.296 0.225 Q0.232 0.214 0.173 0.213 Z M0.707 -0.026 Q0.689 -0.026 0.684 -0.001 Q0.679 0.023 0.678 0.059 Q0.678 0.094 0.678 0.115 Q0.678 0.121 0.678 0.123 L0.678 0.479 Q0.668 0.478 0.659 0.477 Q0.651 0.476 0.645 0.475 Q0.623 0.472 0.608 0.469 Q0.593 0.465 0.569 0.457 Q0.549 0.452 0.533 0.458 Q0.527 0.46 0.514 0.469 Q0.501 0.477 0.49 0.485 Q0.479 0.494 0.478 0.496 Q0.474 0.509 0.483 0.523 Q0.493 0.537 0.503 0.537 L0.505 0.537 Q0.522 0.535 0.545 0.533 Q0.568 0.532 0.593 0.533 Q0.607 0.534 0.63 0.535 Q0.654 0.536 0.678 0.537 L0.678 0.725 Q0.678 0.753 0.675 0.767 Q0.673 0.781 0.664 0.79 Q0.656 0.8 0.637 0.812 Q0.627 0.818 0.623 0.826 Q0.618 0.834 0.623 0.845 Q0.631 0.862 0.644 0.867 Q0.657 0.872 0.673 0.869 Q0.696 0.865 0.721 0.853 Q0.746 0.841 0.762 0.83 Q0.78 0.818 0.78 0.806 Q0.778 0.793 0.775 0.77 Q0.772 0.747 0.772 0.724 L0.771 0.128 Q0.771 0.109 0.768 0.083 Q0.765 0.057 0.758 0.032 Q0.751 0.007 0.739 -0.009 Q0.726 -0.026 0.707 -0.026 Z" },
 };
 // ───────────────────────── 첫 화면: 3D 글자가 날아와 제목을 만들고 복도로 들어간다 ─────────────────────────
-// 건너뛰기: 버튼 · 아무 키.  점검용: ?nointro (끔) · ?intro (움직임 줄이기 설정에서도 켬) · ?introT=초 (그 순간에서 멈춤)
+// 건너뛰기: 버튼 · 아무 키.  점검용: ?nointro (끔) · ?introT=초 (그 순간에서 멈춤)
 const intro = (() => {
   const q = new URLSearchParams(location.search);
-  if (q.has("nointro") || q.has("cam") || q.has("facts") || q.has("snap") || location.hash.length > 1 || (reduced && !q.has("intro") && !q.has("introT"))) return null;
+  // 방에서 "복도로 나가기"로 돌아온 때(같은 탭에서 이미 한 번 본 뒤 #방이름 으로 들어온 때)만 건너뛴다
+  let seen = false; try { seen = sessionStorage.getItem("mc.intro") === "1"; } catch (e) { /* 무시 */ }
+  if (q.has("nointro") || q.has("cam") || q.has("facts") || q.has("snap") || (location.hash.length > 1 && seen && !q.has("introT"))) return null;
   const freeze = q.has("introT") ? +q.get("introT") : null;
   const G = new THREE.Group(); scene.add(G);
   const portrait = innerWidth / innerHeight < 0.9;
@@ -2055,7 +2057,7 @@ const intro = (() => {
   const tanH = Math.tan((camera.fov * Math.PI) / 360), D = Math.max(9, 1.14 * Math.max((maxW / 2 + 0.8) / (tanH * camera.aspect), ((lines.length * LH) / 2 + 0.9) / tanH));
   const END = new THREE.Vector3(0, EYE, Z_START - 0.5), pB = C.clone().add(new THREE.Vector3(0, -0.55, D * 0.88)), pos = new THREE.Vector3(), look = new THREE.Vector3(), far = new THREE.Vector3(0, EYE, Z_START - 40);
   const Q = new THREE.Quaternion(), V = new THREE.Vector3();
-  let T = 0, on = false, done = false, skipBtn = null;
+  let T = 0, on = false, done = false, skipBtn = null, pend = null;
 
   function place(T) {
     // 글자
@@ -2102,12 +2104,13 @@ const intro = (() => {
     backWall.visible = true; bloom.strength = bloom0; camera.fov = fovFor(camera.aspect); camera.updateProjectionMatrix();
     camera.position.copy(END); yaw = 0; pitch = -0.02; setMode("walk");
     document.body.classList.remove("intro"); if (skipBtn) skipBtn.remove(); removeEventListener("keydown", onKey, true);
+    if (pend) { const f = pend; pend = null; setTimeout(f, 400); }
   }
   function onKey(e) { if (on) { e.stopPropagation(); finish(); } }
   document.body.classList.add("intro");
   return {
     start() {
-      mode = "intro"; on = true; T = 0; backWall.visible = false;
+      mode = "intro"; on = true; T = 0; backWall.visible = false; try { sessionStorage.setItem("mc.intro", "1"); } catch (e) { /* 무시 */ }
       const tex = canvasTex(1600, 150, (g, w, h) => { g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(62, 500); g.fillStyle = "#e9ecff"; g.fillText("복도를 걸으며 문을 열면, 수학이 펼쳐집니다", w / 2, h / 2); });
       const sw = Math.min(maxW * 0.95, portrait ? 7.2 : 11); sub = new THREE.Mesh(new THREE.PlaneGeometry(sw, (sw * 150) / 1600), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, fog: false }));
       sub.position.set(0, TY - (lines.length * LH) / 2 - 0.55, TZ + 0.2); G.add(sub);
@@ -2115,6 +2118,7 @@ const intro = (() => {
       addEventListener("keydown", onKey, true);
       place(freeze ?? 0);
     },
+    after(f) { if (done) setTimeout(f, 600); else pend = f; },   // 첫 화면이 끝난 뒤에 할 일(주소의 #방이름 으로 들어가기)
     tick(dt) { if (!on) return; if (freeze !== null) { place(freeze); return; } T += dt; if (T >= T_END) finish(); else place(T); },
   };
 })();
@@ -2184,7 +2188,7 @@ addEventListener("resize", () => {
   { const cm = new URLSearchParams(location.search).get("cam"); if (cm) { const v = cm.split(",").map(Number); camera.position.x = v[0]; camera.position.z = v[1]; yaw = (v[2] || 0) * Math.PI / 180; } }
   if (location.search.includes("dbg")) setInterval(() => { document.title = mode + " " + camera.position.toArray().map((v) => v.toFixed(2)).join(",") + " yaw " + yaw.toFixed(2); }, 100);
   const h = decodeURIComponent(location.hash.slice(1));
-  if (h) { const k = P.findIndex((p) => slug(p) === h); if (k >= 0) setTimeout(() => enterRoom(k), 600); }
+  if (h) { const k = P.findIndex((p) => slug(p) === h); if (k >= 0) (intro ? intro.after : (f) => setTimeout(f, 600))(() => enterRoom(k)); }
 })();
 </script>
 </body>

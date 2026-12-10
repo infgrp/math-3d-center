@@ -79,6 +79,7 @@ sub("wallBox(0, H / 2, Z_START + 1, W + 0.5, H, T_W); // 입구 뒤", "const bac
 sub(BAR, rd(os.path.join(here, "glyphs.js")) + rd(os.path.join(here, "intro.js")) + BAR)
 sub("  camera.rotation.set(pitch, yaw, 0);" + NL + "  if (room) room.deco", '  if (mode === "intro") intro.tick(dt); else camera.rotation.set(pitch, yaw, 0);' + NL + "  if (room) room.deco")
 sub('  setMode("walk");' + NL + '  const ld = document.getElementById("load");', '  setMode("walk");' + NL + "  if (intro) intro.start();" + NL + '  const ld = document.getElementById("load");')
+sub("setTimeout(() => enterRoom(k), 600)", "(intro ? intro.after : (f) => setTimeout(f, 600))(() => enterRoom(k))")
 sub("#load { position: fixed;", "#brand, #tools, #zones, #hint, #pad { transition: opacity .9s; }" + NL
     + "body.intro #brand, body.intro #tools, body.intro #zones, body.intro #hint, body.intro #pad, body.intro #tip { opacity: 0 !important; pointer-events: none; }" + NL
     + "#introSkip { position: fixed; right: 18px; bottom: 18px; z-index: 8; padding: 9px 16px; border-radius: 999px; font-size: 14px; color: #fff; cursor: pointer; opacity: .8; }" + NL

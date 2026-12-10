@@ -1,8 +1,10 @@
 // ───────────────────────── 첫 화면: 3D 글자가 날아와 제목을 만들고 복도로 들어간다 ─────────────────────────
-// 건너뛰기: 버튼 · 아무 키.  점검용: ?nointro (끔) · ?intro (움직임 줄이기 설정에서도 켬) · ?introT=초 (그 순간에서 멈춤)
+// 건너뛰기: 버튼 · 아무 키.  점검용: ?nointro (끔) · ?introT=초 (그 순간에서 멈춤)
 const intro = (() => {
   const q = new URLSearchParams(location.search);
-  if (q.has("nointro") || q.has("cam") || q.has("facts") || q.has("snap") || location.hash.length > 1 || (reduced && !q.has("intro") && !q.has("introT"))) return null;
+  // 방에서 "복도로 나가기"로 돌아온 때(같은 탭에서 이미 한 번 본 뒤 #방이름 으로 들어온 때)만 건너뛴다
+  let seen = false; try { seen = sessionStorage.getItem("mc.intro") === "1"; } catch (e) { /* 무시 */ }
+  if (q.has("nointro") || q.has("cam") || q.has("facts") || q.has("snap") || (location.hash.length > 1 && seen && !q.has("introT"))) return null;
   const freeze = q.has("introT") ? +q.get("introT") : null;
   const G = new THREE.Group(); scene.add(G);
   const portrait = innerWidth / innerHeight < 0.9;
@@ -71,7 +73,7 @@ const intro = (() => {
   const tanH = Math.tan((camera.fov * Math.PI) / 360), D = Math.max(9, 1.14 * Math.max((maxW / 2 + 0.8) / (tanH * camera.aspect), ((lines.length * LH) / 2 + 0.9) / tanH));
   const END = new THREE.Vector3(0, EYE, Z_START - 0.5), pB = C.clone().add(new THREE.Vector3(0, -0.55, D * 0.88)), pos = new THREE.Vector3(), look = new THREE.Vector3(), far = new THREE.Vector3(0, EYE, Z_START - 40);
   const Q = new THREE.Quaternion(), V = new THREE.Vector3();
-  let T = 0, on = false, done = false, skipBtn = null;
+  let T = 0, on = false, done = false, skipBtn = null, pend = null;
 
   function place(T) {
     // 글자
@@ -118,12 +120,13 @@ const intro = (() => {
     backWall.visible = true; bloom.strength = bloom0; camera.fov = fovFor(camera.aspect); camera.updateProjectionMatrix();
     camera.position.copy(END); yaw = 0; pitch = -0.02; setMode("walk");
     document.body.classList.remove("intro"); if (skipBtn) skipBtn.remove(); removeEventListener("keydown", onKey, true);
+    if (pend) { const f = pend; pend = null; setTimeout(f, 400); }
   }
   function onKey(e) { if (on) { e.stopPropagation(); finish(); } }
   document.body.classList.add("intro");
   return {
     start() {
-      mode = "intro"; on = true; T = 0; backWall.visible = false;
+      mode = "intro"; on = true; T = 0; backWall.visible = false; try { sessionStorage.setItem("mc.intro", "1"); } catch (e) { /* 무시 */ }
       const tex = canvasTex(1600, 150, (g, w, h) => { g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(62, 500); g.fillStyle = "#e9ecff"; g.fillText("복도를 걸으며 문을 열면, 수학이 펼쳐집니다", w / 2, h / 2); });
       const sw = Math.min(maxW * 0.95, portrait ? 7.2 : 11); sub = new THREE.Mesh(new THREE.PlaneGeometry(sw, (sw * 150) / 1600), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, fog: false }));
       sub.position.set(0, TY - (lines.length * LH) / 2 - 0.55, TZ + 0.2); G.add(sub);
@@ -131,6 +134,7 @@ const intro = (() => {
       addEventListener("keydown", onKey, true);
       place(freeze ?? 0);
     },
+    after(f) { if (done) setTimeout(f, 600); else pend = f; },   // 첫 화면이 끝난 뒤에 할 일(주소의 #방이름 으로 들어가기)
     tick(dt) { if (!on) return; if (freeze !== null) { place(freeze); return; } T += dt; if (T >= T_END) finish(); else place(T); },
   };
 })();
