@@ -111,6 +111,27 @@ const FACTS = {
         for (let k = 0; k <= 3; k++) mLine(g, [[30 + k * 62, 62], [30 + k * 62, 78]], "#fff", 2);
         label(g, "지름", 61, -4, GOLD, KO(20)); label(g, "둘레 = 지름 × π", 128, 108, SKY, KO(22));
       } },
+    { n: "뢸로 삼각형", f: "둘레 = π × 폭", d: "정삼각형의 꼭짓점마다 맞은편 두 꼭짓점을 잇는 원호를 그려 만든다. 어느 방향으로 재도 폭이 같아서 맨홀 뚜껑이나 동전 모양으로 쓰인다.",
+      a(g) {
+        const R = 250, V = [0, 1, 2].map((k) => [R * 0.577 * Math.cos(Math.PI / 2 + k * TAU / 3), 30 - R * 0.577 * Math.sin(Math.PI / 2 + k * TAU / 3)]);
+        g.beginPath(); for (let j = 0; j < 3; j++) { const c = V[(j + 2) % 3], p = V[j], q = V[(j + 1) % 3]; g.arc(c[0], c[1], R, Math.atan2(p[1] - c[1], p[0] - c[0]), Math.atan2(q[1] - c[1], q[0] - c[0]), true); }
+        g.closePath(); g.fillStyle = "rgba(255,226,138,.2)"; g.fill(); glowOn(g, GOLD, 12); g.strokeStyle = GOLD; g.lineWidth = 4; g.stroke(); glowOff(g);
+        g.setLineDash([6, 6]); mLine(g, V, DIM, 2, true); g.setLineDash([]);
+        const top = Math.min(...V.map((p) => p[1]));
+        mLine(g, [[-215, top], [215, top]], SKY, 3.5); mLine(g, [[-215, top + R], [215, top + R]], SKY, 3.5);
+        for (const p of V) disc(g, ...p, 6, "#fff");
+      } },
+    { n: "평면을 채우는 정다각형", f: "정삼각형 · 정사각형 · 정육각형", d: "한 가지 정다각형만으로 빈틈없이 평면을 덮을 수 있는 것은 세 가지뿐이다. 한 꼭짓점에 모인 각의 합이 꼭 360° 가 되어야 하기 때문이다.",
+      a(g) {
+        g.save(); g.beginPath(); g.rect(-235, -160, 470, 320); g.clip();
+        const tri = (x, y, s, up) => poly(g, up ? [[x, y], [x + s, y], [x + s / 2, y - s * 0.866]] : [[x, y - s * 0.866], [x + s, y - s * 0.866], [x + s / 2, y]], true);
+        for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const s = 44, y = -160 + (r + 1) * s * 0.866, x = -235 + c * s + (r % 2 ? s / 2 : 0); tri(x, y, s, true); g.strokeStyle = SKY; g.lineWidth = 2; g.stroke(); }
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { g.strokeStyle = MINT; g.lineWidth = 2; g.strokeRect(-78 + c * 40, -160 + r * 40, 40, 40); }
+        for (let r = -1; r < 8; r++) for (let c = 0; c < 4; c++) { const s = 26, x = 108 + c * s * 1.5, y = -150 + r * s * 1.732 + (c % 2 ? s * 0.866 : 0); const p = []; for (let i = 0; i < 6; i++) p.push([x + s * Math.cos(i * TAU / 6), y + s * Math.sin(i * TAU / 6)]); mLine(g, p, GOLD, 2, true); }
+        g.restore();
+        g.fillStyle = "rgba(9,11,24,.85)"; g.fillRect(-235, 128, 470, 40);
+        label(g, "60° × 6", -160, 148, SKY, "600 22px serif"); label(g, "90° × 4", 0, 148, MINT, "600 22px serif"); label(g, "120° × 3", 165, 148, GOLD, "600 22px serif");
+      } },
   ],
   calc: [
     { n: "오일러 공식", f: "e^{iπ} + 1 = 0", d: "e, i, π, 1, 0 — 가장 중요한 다섯 수가 한 식에 모인다. 지수가 허수이면 점이 원 위를 돈다. 각 θ 가 π 가 되면 점은 −1 에 닿는다.",
@@ -192,6 +213,23 @@ const FACTS = {
         for (const y of [14.13, 21.02, 25.01, 30.42, 32.94, 37.59, 40.92]) { glowOn(g, PINK, 12); disc(g, 0, 130 - y * 6.4, 7, PINK); glowOff(g); }
         label(g, "0", -60, 148, INK, "600 22px serif"); label(g, "1/2", 0, 148, GOLD, "600 20px serif"); label(g, "1", 60, 148, INK, "600 22px serif");
         label(g, "영점", 48, -100, PINK, KO(22)); label(g, "임계선", 140, -20, GOLD, KO(22));
+      } },
+  ],
+  prob: [
+    { n: "파스칼 삼각형과 이항분포", f: "P(X = k) = ₙCₖ p^{k} (1 − p)^{n−k}", d: "위의 두 수를 더해 아래 수를 만든다. n 번째 줄의 수는 골턴 보드에서 공이 각 칸에 이르는 길의 수이고, 전체로 나누면 그 칸에 떨어질 확률이 된다.",
+      a(g) {
+        for (let r = 0; r < 7; r++) { let c = 1; for (let k = 0; k <= r; k++) { const x = (k - r / 2) * 64, y = -140 + r * 46; g.strokeStyle = "rgba(255,159,122,.35)"; g.lineWidth = 1.5; if (r < 6) { poly(g, [[x, y + 14], [x - 32, y + 32]]); g.stroke(); poly(g, [[x, y + 14], [x + 32, y + 32]]); g.stroke(); }
+          label(g, String(c), x, y, r === 6 ? GOLD : INK, "700 30px serif"); c = (c * (r - k)) / (k + 1); } }
+      } },
+    { n: "정규분포", f: "68% · 95% · 99.7%", d: "평균 둘레에 좌우 대칭으로 모이는 종 모양 분포. 평균에서 표준편차의 1배, 2배, 3배 안에 전체의 약 68%, 95%, 99.7% 가 들어간다. 키, 측정 오차, 시험 점수에서 볼 수 있다.",
+      a(g) {
+        const f = (x) => 130 - 250 * Math.exp(-(x * x) / (2 * 62 * 62));
+        const fill = (a, b, col) => { g.beginPath(); g.moveTo(a, 130); for (let x = a; x <= b; x += 3) g.lineTo(x, f(x)); g.lineTo(b, 130); g.closePath(); g.fillStyle = col; g.fill(); };
+        fill(-186, 186, "rgba(201,176,255,.25)"); fill(-124, 124, "rgba(143,208,255,.3)"); fill(-62, 62, "rgba(255,159,122,.45)");
+        glowOn(g, "#fff", 10); mCurve(g, (x) => [x, f(x)], -235, 235, "#fff", 3.5); glowOff(g);
+        arrow(g, -240, 130, 240, 130, DIM, 2, 10);
+        for (let k = -3; k <= 3; k++) { mLine(g, [[k * 62, 124], [k * 62, 136]], "#fff", 2); label(g, k === 0 ? "m" : (k > 0 ? "+" : "−") + Math.abs(k) + "σ", k * 62, 156, DIM, "600 20px serif"); }
+        label(g, "68%", 0, 60, "#fff", "700 30px serif");
       } },
   ],
   chaos: [

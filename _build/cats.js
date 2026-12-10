@@ -1,6 +1,7 @@
 const CATS = [
   { id: "geo", name: "공간도형 · 기하", icon: "📐", color: "#6fc3ff" },
   { id: "calc", name: "함수 · 미적분", icon: "📈", color: "#ffb35c" },
+  { id: "prob", name: "확률 · 통계", icon: "🎲", color: "#ff9f7a" },
   { id: "chaos", name: "혼돈 · 복잡계", icon: "🌀", color: "#f58ac4" },
   { id: "fractal", name: "프랙탈", icon: "❄️", color: "#7be3a4" },
   { id: "topo", name: "위상 · 고차원", icon: "♾️", color: "#c3a4ff" },
@@ -74,4 +75,14 @@ const P = [
     d: "입력한 문장의 글자를 하나씩 하트 곡선 위에 세웁니다. 글자들이 하트의 앞뒤 깊이를 이루고, 영상으로 저장할 수 있습니다." },
   { c: "art", i: "🐚", n: "피보나치 시계", l: T, u: G("fibonacci-clock"),
     d: "황금 나선이 회전하며 시, 분, 초를 가리키는 시계입니다." },
+  { c: "prob", i: "🎲", n: "골턴 보드", l: T, u: G("galton-board-3d"), isNew: true,
+    d: "공이 못에 부딪힐 때마다 왼쪽이나 오른쪽으로 튀며 떨어집니다. 많이 떨어뜨리면 이항분포가 쌓이고 정규분포 곡선에 가까워집니다. 못 줄 수와 확률을 바꿀 수 있습니다." },
+  { c: "geo", i: "🔪", n: "입체 단면 실험실", l: T, u: G("cube-section-lab"), isNew: true,
+    d: "평면을 기울이고 옮기며 정육면체를 자릅니다. 삼각형부터 정육각형까지 단면을 찾아보고, 다른 정다면체도 잘라 봅니다." },
+  { c: "geo", i: "🛞", n: "정폭도형 굴림대", l: T, u: G("constant-width-rollers"), isNew: true,
+    d: "뢸로 삼각형은 원이 아닌데도 어느 방향으로 재든 폭이 같습니다. 굴림대로 써도 위에 얹은 판이 흔들리지 않는 것을 정사각형, 타원과 견주어 봅니다." },
+  { c: "calc", i: "⬜", n: "네모 바퀴와 현수선 길", l: T, u: G("square-wheel-catenary"), isNew: true,
+    d: "네모난 바퀴도 현수선을 뒤집어 이은 길 위에서는 축이 오르내리지 않고 굴러갑니다. 바퀴의 변 수를 바꾸고 평평한 길과 견주어 봅니다." },
+  { c: "art", i: "🔮", n: "만화경과 대칭", l: T, u: G("kaleidoscope-symmetry"), isNew: true,
+    d: "거울 두 장과 세 장이 구슬 몇 개를 대칭 무늬로 바꿉니다. 거울 각에 따라 상의 수가 달라지고, 세 장이면 벽지 무늬가 평면을 채웁니다." },
 ];

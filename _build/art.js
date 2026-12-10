@@ -286,4 +286,52 @@ const ART = {
       g.beginPath(); for (let i = 0; i <= 240; i++) { const p = sp((i / 240) * 4 * Math.PI, rot); i ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
     glowOff(g); disc(g, 0, 0, 6, "#fff");
   },
+  // ── 2026-12 추가 ──
+  "galton-board-3d"(g) {
+    for (let k = 0; k < 6; k++) for (let j = 0; j <= k; j++) disc(g, (j - k / 2) * 30, -125 + k * 24, 4.5, "#dfe6ff");
+    const h = [1, 6, 15, 20, 15, 6, 1];
+    h.forEach((v, j) => { const x = (j - 3) * 34; g.fillStyle = "#ffc766"; glowOn(g, "#ffc766", 10); g.fillRect(x - 13, 125 - v * 5.2, 26, v * 5.2); glowOff(g); });
+    g.strokeStyle = "#ff8fb8"; g.lineWidth = 3.5; g.beginPath();
+    for (let x = -125; x <= 125; x += 4) { const y = 125 - 104 * Math.exp(-(x * x) / (2 * 41 * 41)); x === -125 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+    ball(g, 0, -150 + 8, 9, "#ffd76a");
+  },
+  "cube-section-lab"(g) {
+    const pr = (x, y, z) => [x * 0.9 + y * 0.48, -z * 0.95 + y * 0.3 - x * 0.1], s = 82;
+    const V = (i) => pr(i & 1 ? s : -s, i & 2 ? s : -s, i & 4 ? s : -s);
+    const mid = (a, b) => { const p = V(a), q = V(b); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+    for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) { g.strokeStyle = (i & 2) || b === 2 ? "rgba(233,237,255,.4)" : "#8fd0ff"; g.lineWidth = 2.5; poly(g, [V(i), V(i | b)]); g.stroke(); }
+    const hex = [mid(1, 3), mid(3, 2), mid(2, 6), mid(6, 4), mid(4, 5), mid(5, 1)];
+    poly(g, hex, true); g.fillStyle = "rgba(255,217,138,.5)"; g.fill(); glowOn(g, "#ffd98a", 14); g.strokeStyle = "#ffd98a"; g.lineWidth = 4; g.stroke(); glowOff(g);
+    for (const p of hex) disc(g, ...p, 5, "#fff");
+  },
+  "constant-width-rollers"(g) {
+    const R = 150, V = [0, 1, 2].map((k) => [R * 0.577 * Math.cos(Math.PI / 2 + k * TAU / 3), 10 - R * 0.577 * Math.sin(Math.PI / 2 + k * TAU / 3)]);
+    g.beginPath();
+    for (let j = 0; j < 3; j++) { const c = V[(j + 2) % 3], a = V[j], b = V[(j + 1) % 3]; g.arc(c[0], c[1], R, Math.atan2(a[1] - c[1], a[0] - c[0]), Math.atan2(b[1] - c[1], b[0] - c[0]), true); }
+    g.closePath(); g.fillStyle = "rgba(255,217,138,.3)"; g.fill(); glowOn(g, "#ffd98a", 14); g.strokeStyle = "#ffd98a"; g.lineWidth = 4; g.stroke(); glowOff(g);
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(233,237,255,.5)"; g.lineWidth = 2; poly(g, V, true); g.stroke(); g.setLineDash([]);
+    const top = Math.min(...V.map((p) => p[1])), bot = top + R;
+    g.strokeStyle = "#8fd0ff"; g.lineWidth = 4; poly(g, [[-135, top], [135, top]]); g.stroke(); poly(g, [[-135, bot], [135, bot]]); g.stroke();
+    arrow(g, 118, top + 26, 118, top + 4, "#fff", 2.5, 9); arrow(g, 118, bot - 26, 118, bot - 4, "#fff", 2.5, 9); label(g, "w", 118, (top + bot) / 2);
+  },
+  "square-wheel-catenary"(g) {
+    const a = 46, L = a * Math.asinh(1), y0 = 62;
+    g.beginPath(); g.moveTo(-140, 130);
+    for (let x = -140; x <= 140; x += 2) { const k = Math.round(x / (2 * L)), u = x - k * 2 * L; g.lineTo(x, y0 + a * Math.cosh(u / a) - a); }
+    g.lineTo(140, 130); g.closePath(); g.fillStyle = "rgba(255,179,92,.35)"; g.fill(); g.strokeStyle = "#ffb35c"; g.lineWidth = 3.5; g.stroke();
+    const cx = L * 0.55, th = Math.atan(Math.sinh(cx / a)), cy = y0 - a;
+    g.save(); g.translate(cx, cy); g.rotate(th); glowOn(g, "#8fd0ff", 14); g.fillStyle = "rgba(143,208,255,.35)"; g.fillRect(-a, -a, 2 * a, 2 * a); g.strokeStyle = "#8fd0ff"; g.lineWidth = 4; g.strokeRect(-a, -a, 2 * a, 2 * a); glowOff(g); g.restore();
+    g.setLineDash([7, 7]); g.strokeStyle = "#ffe28a"; g.lineWidth = 2.5; poly(g, [[-140, cy], [140, cy]]); g.stroke(); g.setLineDash([]); disc(g, cx, cy, 6, "#fff");
+  },
+  "kaleidoscope-symmetry"(g) {
+    const cols = ["#ffd98a", "#8fd0ff", "#ff8fb8", "#8be8b0", "#c9b0ff"];
+    for (let k = 0; k < 12; k++) {
+      g.save(); g.rotate((Math.floor(k / 2) * TAU) / 6); if (k % 2) g.scale(1, -1);
+      g.strokeStyle = "rgba(255,226,138,.35)"; g.lineWidth = 1.5; poly(g, [[0, 0], [135, 0]]); g.stroke();
+      disc(g, 60, 14, 11, cols[0]); disc(g, 98, 30, 9, cols[2]); g.fillStyle = cols[1]; g.fillRect(78, 6, 15, 15);
+      poly(g, [[112, 8], [128, 20], [108, 26]], true); g.fillStyle = cols[3]; g.fill(); disc(g, 34, 7, 6, cols[4]);
+      g.restore();
+    }
+    disc(g, 0, 0, 5, "#fff");
+  },
 };

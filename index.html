@@ -167,6 +167,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const CATS = [
   { id: "geo", name: "공간도형 · 기하", icon: "📐", color: "#6fc3ff" },
   { id: "calc", name: "함수 · 미적분", icon: "📈", color: "#ffb35c" },
+  { id: "prob", name: "확률 · 통계", icon: "🎲", color: "#ff9f7a" },
   { id: "chaos", name: "혼돈 · 복잡계", icon: "🌀", color: "#f58ac4" },
   { id: "fractal", name: "프랙탈", icon: "❄️", color: "#7be3a4" },
   { id: "topo", name: "위상 · 고차원", icon: "♾️", color: "#c3a4ff" },
@@ -240,6 +241,16 @@ const P = [
     d: "입력한 문장의 글자를 하나씩 하트 곡선 위에 세웁니다. 글자들이 하트의 앞뒤 깊이를 이루고, 영상으로 저장할 수 있습니다." },
   { c: "art", i: "🐚", n: "피보나치 시계", l: T, u: G("fibonacci-clock"),
     d: "황금 나선이 회전하며 시, 분, 초를 가리키는 시계입니다." },
+  { c: "prob", i: "🎲", n: "골턴 보드", l: T, u: G("galton-board-3d"), isNew: true,
+    d: "공이 못에 부딪힐 때마다 왼쪽이나 오른쪽으로 튀며 떨어집니다. 많이 떨어뜨리면 이항분포가 쌓이고 정규분포 곡선에 가까워집니다. 못 줄 수와 확률을 바꿀 수 있습니다." },
+  { c: "geo", i: "🔪", n: "입체 단면 실험실", l: T, u: G("cube-section-lab"), isNew: true,
+    d: "평면을 기울이고 옮기며 정육면체를 자릅니다. 삼각형부터 정육각형까지 단면을 찾아보고, 다른 정다면체도 잘라 봅니다." },
+  { c: "geo", i: "🛞", n: "정폭도형 굴림대", l: T, u: G("constant-width-rollers"), isNew: true,
+    d: "뢸로 삼각형은 원이 아닌데도 어느 방향으로 재든 폭이 같습니다. 굴림대로 써도 위에 얹은 판이 흔들리지 않는 것을 정사각형, 타원과 견주어 봅니다." },
+  { c: "calc", i: "⬜", n: "네모 바퀴와 현수선 길", l: T, u: G("square-wheel-catenary"), isNew: true,
+    d: "네모난 바퀴도 현수선을 뒤집어 이은 길 위에서는 축이 오르내리지 않고 굴러갑니다. 바퀴의 변 수를 바꾸고 평평한 길과 견주어 봅니다." },
+  { c: "art", i: "🔮", n: "만화경과 대칭", l: T, u: G("kaleidoscope-symmetry"), isNew: true,
+    d: "거울 두 장과 세 장이 구슬 몇 개를 대칭 무늬로 바꿉니다. 거울 각에 따라 상의 수가 달라지고, 세 장이면 벽지 무늬가 평면을 채웁니다." },
 ];
 const catOf = (id) => CATS.find((c) => c.id === id);
 
@@ -594,6 +605,27 @@ const FACTS = {
         for (let k = 0; k <= 3; k++) mLine(g, [[30 + k * 62, 62], [30 + k * 62, 78]], "#fff", 2);
         label(g, "지름", 61, -4, GOLD, KO(20)); label(g, "둘레 = 지름 × π", 128, 108, SKY, KO(22));
       } },
+    { n: "뢸로 삼각형", f: "둘레 = π × 폭", d: "정삼각형의 꼭짓점마다 맞은편 두 꼭짓점을 잇는 원호를 그려 만든다. 어느 방향으로 재도 폭이 같아서 맨홀 뚜껑이나 동전 모양으로 쓰인다.",
+      a(g) {
+        const R = 250, V = [0, 1, 2].map((k) => [R * 0.577 * Math.cos(Math.PI / 2 + k * TAU / 3), 30 - R * 0.577 * Math.sin(Math.PI / 2 + k * TAU / 3)]);
+        g.beginPath(); for (let j = 0; j < 3; j++) { const c = V[(j + 2) % 3], p = V[j], q = V[(j + 1) % 3]; g.arc(c[0], c[1], R, Math.atan2(p[1] - c[1], p[0] - c[0]), Math.atan2(q[1] - c[1], q[0] - c[0]), true); }
+        g.closePath(); g.fillStyle = "rgba(255,226,138,.2)"; g.fill(); glowOn(g, GOLD, 12); g.strokeStyle = GOLD; g.lineWidth = 4; g.stroke(); glowOff(g);
+        g.setLineDash([6, 6]); mLine(g, V, DIM, 2, true); g.setLineDash([]);
+        const top = Math.min(...V.map((p) => p[1]));
+        mLine(g, [[-215, top], [215, top]], SKY, 3.5); mLine(g, [[-215, top + R], [215, top + R]], SKY, 3.5);
+        for (const p of V) disc(g, ...p, 6, "#fff");
+      } },
+    { n: "평면을 채우는 정다각형", f: "정삼각형 · 정사각형 · 정육각형", d: "한 가지 정다각형만으로 빈틈없이 평면을 덮을 수 있는 것은 세 가지뿐이다. 한 꼭짓점에 모인 각의 합이 꼭 360° 가 되어야 하기 때문이다.",
+      a(g) {
+        g.save(); g.beginPath(); g.rect(-235, -160, 470, 320); g.clip();
+        const tri = (x, y, s, up) => poly(g, up ? [[x, y], [x + s, y], [x + s / 2, y - s * 0.866]] : [[x, y - s * 0.866], [x + s, y - s * 0.866], [x + s / 2, y]], true);
+        for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) { const s = 44, y = -160 + (r + 1) * s * 0.866, x = -235 + c * s + (r % 2 ? s / 2 : 0); tri(x, y, s, true); g.strokeStyle = SKY; g.lineWidth = 2; g.stroke(); }
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { g.strokeStyle = MINT; g.lineWidth = 2; g.strokeRect(-78 + c * 40, -160 + r * 40, 40, 40); }
+        for (let r = -1; r < 8; r++) for (let c = 0; c < 4; c++) { const s = 26, x = 108 + c * s * 1.5, y = -150 + r * s * 1.732 + (c % 2 ? s * 0.866 : 0); const p = []; for (let i = 0; i < 6; i++) p.push([x + s * Math.cos(i * TAU / 6), y + s * Math.sin(i * TAU / 6)]); mLine(g, p, GOLD, 2, true); }
+        g.restore();
+        g.fillStyle = "rgba(9,11,24,.85)"; g.fillRect(-235, 128, 470, 40);
+        label(g, "60° × 6", -160, 148, SKY, "600 22px serif"); label(g, "90° × 4", 0, 148, MINT, "600 22px serif"); label(g, "120° × 3", 165, 148, GOLD, "600 22px serif");
+      } },
   ],
   calc: [
     { n: "오일러 공식", f: "e^{iπ} + 1 = 0", d: "e, i, π, 1, 0 — 가장 중요한 다섯 수가 한 식에 모인다. 지수가 허수이면 점이 원 위를 돈다. 각 θ 가 π 가 되면 점은 −1 에 닿는다.",
@@ -675,6 +707,23 @@ const FACTS = {
         for (const y of [14.13, 21.02, 25.01, 30.42, 32.94, 37.59, 40.92]) { glowOn(g, PINK, 12); disc(g, 0, 130 - y * 6.4, 7, PINK); glowOff(g); }
         label(g, "0", -60, 148, INK, "600 22px serif"); label(g, "1/2", 0, 148, GOLD, "600 20px serif"); label(g, "1", 60, 148, INK, "600 22px serif");
         label(g, "영점", 48, -100, PINK, KO(22)); label(g, "임계선", 140, -20, GOLD, KO(22));
+      } },
+  ],
+  prob: [
+    { n: "파스칼 삼각형과 이항분포", f: "P(X = k) = ₙCₖ p^{k} (1 − p)^{n−k}", d: "위의 두 수를 더해 아래 수를 만든다. n 번째 줄의 수는 골턴 보드에서 공이 각 칸에 이르는 길의 수이고, 전체로 나누면 그 칸에 떨어질 확률이 된다.",
+      a(g) {
+        for (let r = 0; r < 7; r++) { let c = 1; for (let k = 0; k <= r; k++) { const x = (k - r / 2) * 64, y = -140 + r * 46; g.strokeStyle = "rgba(255,159,122,.35)"; g.lineWidth = 1.5; if (r < 6) { poly(g, [[x, y + 14], [x - 32, y + 32]]); g.stroke(); poly(g, [[x, y + 14], [x + 32, y + 32]]); g.stroke(); }
+          label(g, String(c), x, y, r === 6 ? GOLD : INK, "700 30px serif"); c = (c * (r - k)) / (k + 1); } }
+      } },
+    { n: "정규분포", f: "68% · 95% · 99.7%", d: "평균 둘레에 좌우 대칭으로 모이는 종 모양 분포. 평균에서 표준편차의 1배, 2배, 3배 안에 전체의 약 68%, 95%, 99.7% 가 들어간다. 키, 측정 오차, 시험 점수에서 볼 수 있다.",
+      a(g) {
+        const f = (x) => 130 - 250 * Math.exp(-(x * x) / (2 * 62 * 62));
+        const fill = (a, b, col) => { g.beginPath(); g.moveTo(a, 130); for (let x = a; x <= b; x += 3) g.lineTo(x, f(x)); g.lineTo(b, 130); g.closePath(); g.fillStyle = col; g.fill(); };
+        fill(-186, 186, "rgba(201,176,255,.25)"); fill(-124, 124, "rgba(143,208,255,.3)"); fill(-62, 62, "rgba(255,159,122,.45)");
+        glowOn(g, "#fff", 10); mCurve(g, (x) => [x, f(x)], -235, 235, "#fff", 3.5); glowOff(g);
+        arrow(g, -240, 130, 240, 130, DIM, 2, 10);
+        for (let k = -3; k <= 3; k++) { mLine(g, [[k * 62, 124], [k * 62, 136]], "#fff", 2); label(g, k === 0 ? "m" : (k > 0 ? "+" : "−") + Math.abs(k) + "σ", k * 62, 156, DIM, "600 20px serif"); }
+        label(g, "68%", 0, 60, "#fff", "700 30px serif");
       } },
   ],
   chaos: [
@@ -1329,6 +1378,54 @@ const ART = {
     for (const [rot, col, lw] of [[2.2, "#8fd0ff", 2.5], [0.5, "#ff8fb8", 3.5], [-1.1, "#ffd76a", 5]]) { glowOn(g, col, 12); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round";
       g.beginPath(); for (let i = 0; i <= 240; i++) { const p = sp((i / 240) * 4 * Math.PI, rot); i ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
     glowOff(g); disc(g, 0, 0, 6, "#fff");
+  },
+  // ── 2026-12 추가 ──
+  "galton-board-3d"(g) {
+    for (let k = 0; k < 6; k++) for (let j = 0; j <= k; j++) disc(g, (j - k / 2) * 30, -125 + k * 24, 4.5, "#dfe6ff");
+    const h = [1, 6, 15, 20, 15, 6, 1];
+    h.forEach((v, j) => { const x = (j - 3) * 34; g.fillStyle = "#ffc766"; glowOn(g, "#ffc766", 10); g.fillRect(x - 13, 125 - v * 5.2, 26, v * 5.2); glowOff(g); });
+    g.strokeStyle = "#ff8fb8"; g.lineWidth = 3.5; g.beginPath();
+    for (let x = -125; x <= 125; x += 4) { const y = 125 - 104 * Math.exp(-(x * x) / (2 * 41 * 41)); x === -125 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+    ball(g, 0, -150 + 8, 9, "#ffd76a");
+  },
+  "cube-section-lab"(g) {
+    const pr = (x, y, z) => [x * 0.9 + y * 0.48, -z * 0.95 + y * 0.3 - x * 0.1], s = 82;
+    const V = (i) => pr(i & 1 ? s : -s, i & 2 ? s : -s, i & 4 ? s : -s);
+    const mid = (a, b) => { const p = V(a), q = V(b); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+    for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) { g.strokeStyle = (i & 2) || b === 2 ? "rgba(233,237,255,.4)" : "#8fd0ff"; g.lineWidth = 2.5; poly(g, [V(i), V(i | b)]); g.stroke(); }
+    const hex = [mid(1, 3), mid(3, 2), mid(2, 6), mid(6, 4), mid(4, 5), mid(5, 1)];
+    poly(g, hex, true); g.fillStyle = "rgba(255,217,138,.5)"; g.fill(); glowOn(g, "#ffd98a", 14); g.strokeStyle = "#ffd98a"; g.lineWidth = 4; g.stroke(); glowOff(g);
+    for (const p of hex) disc(g, ...p, 5, "#fff");
+  },
+  "constant-width-rollers"(g) {
+    const R = 150, V = [0, 1, 2].map((k) => [R * 0.577 * Math.cos(Math.PI / 2 + k * TAU / 3), 10 - R * 0.577 * Math.sin(Math.PI / 2 + k * TAU / 3)]);
+    g.beginPath();
+    for (let j = 0; j < 3; j++) { const c = V[(j + 2) % 3], a = V[j], b = V[(j + 1) % 3]; g.arc(c[0], c[1], R, Math.atan2(a[1] - c[1], a[0] - c[0]), Math.atan2(b[1] - c[1], b[0] - c[0]), true); }
+    g.closePath(); g.fillStyle = "rgba(255,217,138,.3)"; g.fill(); glowOn(g, "#ffd98a", 14); g.strokeStyle = "#ffd98a"; g.lineWidth = 4; g.stroke(); glowOff(g);
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(233,237,255,.5)"; g.lineWidth = 2; poly(g, V, true); g.stroke(); g.setLineDash([]);
+    const top = Math.min(...V.map((p) => p[1])), bot = top + R;
+    g.strokeStyle = "#8fd0ff"; g.lineWidth = 4; poly(g, [[-135, top], [135, top]]); g.stroke(); poly(g, [[-135, bot], [135, bot]]); g.stroke();
+    arrow(g, 118, top + 26, 118, top + 4, "#fff", 2.5, 9); arrow(g, 118, bot - 26, 118, bot - 4, "#fff", 2.5, 9); label(g, "w", 118, (top + bot) / 2);
+  },
+  "square-wheel-catenary"(g) {
+    const a = 46, L = a * Math.asinh(1), y0 = 62;
+    g.beginPath(); g.moveTo(-140, 130);
+    for (let x = -140; x <= 140; x += 2) { const k = Math.round(x / (2 * L)), u = x - k * 2 * L; g.lineTo(x, y0 + a * Math.cosh(u / a) - a); }
+    g.lineTo(140, 130); g.closePath(); g.fillStyle = "rgba(255,179,92,.35)"; g.fill(); g.strokeStyle = "#ffb35c"; g.lineWidth = 3.5; g.stroke();
+    const cx = L * 0.55, th = Math.atan(Math.sinh(cx / a)), cy = y0 - a;
+    g.save(); g.translate(cx, cy); g.rotate(th); glowOn(g, "#8fd0ff", 14); g.fillStyle = "rgba(143,208,255,.35)"; g.fillRect(-a, -a, 2 * a, 2 * a); g.strokeStyle = "#8fd0ff"; g.lineWidth = 4; g.strokeRect(-a, -a, 2 * a, 2 * a); glowOff(g); g.restore();
+    g.setLineDash([7, 7]); g.strokeStyle = "#ffe28a"; g.lineWidth = 2.5; poly(g, [[-140, cy], [140, cy]]); g.stroke(); g.setLineDash([]); disc(g, cx, cy, 6, "#fff");
+  },
+  "kaleidoscope-symmetry"(g) {
+    const cols = ["#ffd98a", "#8fd0ff", "#ff8fb8", "#8be8b0", "#c9b0ff"];
+    for (let k = 0; k < 12; k++) {
+      g.save(); g.rotate((Math.floor(k / 2) * TAU) / 6); if (k % 2) g.scale(1, -1);
+      g.strokeStyle = "rgba(255,226,138,.35)"; g.lineWidth = 1.5; poly(g, [[0, 0], [135, 0]]); g.stroke();
+      disc(g, 60, 14, 11, cols[0]); disc(g, 98, 30, 9, cols[2]); g.fillStyle = cols[1]; g.fillRect(78, 6, 15, 15);
+      poly(g, [[112, 8], [128, 20], [108, 26]], true); g.fillStyle = cols[3]; g.fill(); disc(g, 34, 7, 6, cols[4]);
+      g.restore();
+    }
+    disc(g, 0, 0, 5, "#fff");
   },
 };
 function drawArt(g, p) {
