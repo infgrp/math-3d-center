@@ -133,7 +133,7 @@ const ART = {
     for (let k = 0; k < R.length; k++) { g.strokeStyle = "rgba(143,208,255,.65)"; g.lineWidth = 2; g.beginPath(); g.arc(c[0], c[1], R[k], 0, TAU); g.stroke(); const n = tip(t, k + 1); g.strokeStyle = INK; g.lineWidth = 3; poly(g, [c, n]); g.stroke(); disc(g, ...c, 3.5, INK); c = n; }
     disc(g, ...c, 7, "#ff8fb8");
   },
-  "brachistochrone-3d"(g) {
+  "brachistochrone-3d-math"(g) {
     const r = 62, x0 = -118, y0 = -62, cyc = (t) => [x0 + r * (t - Math.sin(t)), y0 + r * (1 - Math.cos(t))];
     const E = cyc(3.4);
     g.strokeStyle = "rgba(233,237,255,.55)"; g.lineWidth = 3; poly(g, [[x0, y0], E]); g.stroke();
@@ -148,32 +148,32 @@ const ART = {
     for (let i = 0; i < 5200; i++) { const dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - (8 / 3) * z; x += dx * dt; y += dy * dt; z += dz * dt; if (i > 200) pts.push([x * 5.6, 118 - z * 4.9]); }
     g.lineWidth = 1.5; for (let i = 1; i < pts.length; i++) { const u = i / pts.length; g.strokeStyle = `hsla(${200 + u * 150},90%,${62 + 10 * Math.sin(u * 20)}%,.75)`; poly(g, [pts[i - 1], pts[i]]); g.stroke(); }
   },
-  "double-pendulum-chaos"(g) {
+  "double-pendulum-chaos-math"(g) {
     const O = [0, -96], L = 72, n = 15;
     for (let i = 0; i < n; i++) { const u = i / (n - 1), a1 = 0.7 + u * 0.06, a2 = -1.9 + u * u * 3.4 + u * 0.9;
       const A = [O[0] + L * Math.sin(a1), O[1] + L * Math.cos(a1)], Bp = [A[0] + L * Math.sin(a2), A[1] + L * Math.cos(a2)], col = `hsl(${190 + u * 150},95%,68%)`;
       g.strokeStyle = col; g.globalAlpha = 0.85; g.lineWidth = 2.4; poly(g, [O, A, Bp]); g.stroke(); disc(g, ...Bp, 5.5, col); }
     g.globalAlpha = 1; disc(g, ...O, 7, INK); g.strokeStyle = INK; g.lineWidth = 4; poly(g, [[-46, -96], [46, -96]]); g.stroke();
   },
-  "murmuration-ergodic"(g) {
+  "murmuration-ergodic-math"(g) {
     const sky = g.createLinearGradient(0, -140, 0, 140); sky.addColorStop(0, "#2a2f6e"); sky.addColorStop(0.55, "#c7567a"); sky.addColorStop(1, "#ffb35c"); g.fillStyle = sky; g.fillRect(-150, -150, 300, 300);
     disc(g, 62, 84, 30, "#ffe2a8"); const r = aRng(7);
     g.fillStyle = "rgba(14,12,34,.9)";
     for (let i = 0; i < 1500; i++) { const t = r() * TAU, u = gauss(r) * 0.5, s = 1 + 0.45 * Math.sin(2 * t + 1); const x = (58 * Math.cos(t) + 30 * Math.cos(2 * t)) * s * (0.55 + u * 0.5) + gauss(r) * 9, y = (40 * Math.sin(t) - 22 * Math.sin(3 * t)) * (0.6 + u * 0.5) - 14 + gauss(r) * 8;
       g.beginPath(); g.ellipse(x, y, 2.6, 1.1, t, 0, TAU); g.fill(); }
   },
-  "boids-3d"(g) {
+  "boids-3d-math"(g) {
     const r = aRng(21);
     for (let i = 0; i < 46; i++) { const a = r() * TAU, rad = 34 + r() * 86, x = rad * Math.cos(a), y = rad * Math.sin(a) * 0.8, h = a + Math.PI / 2 + (r() - 0.5) * 0.5, s = 9 + r() * 6;
       g.save(); g.translate(x, y); g.rotate(h); g.fillStyle = `hsl(${185 + r() * 50},90%,${60 + r() * 18}%)`; poly(g, [[s, 0], [-s * 0.7, s * 0.5], [-s * 0.35, 0], [-s * 0.7, -s * 0.5]], true); g.fill(); g.restore(); }
     ball(g, 0, 0, 20, "#ff8fb8");
   },
-  "differential-growth-3d"(g) {
+  "differential-growth-3d-math"(g) {
     for (let k = 9; k >= 0; k--) { const R = 20 + k * 11.5, amp = 2 + k * 2.3, col = `hsl(${330 - k * 9},82%,${46 + k * 3.4}%)`;
       blob(g, 0, 0, (t) => R + amp * Math.sin((7 + k * 2) * t + k) + amp * 0.6 * Math.sin((13 + k * 3) * t - k * 2), 360);
       g.fillStyle = col; g.fill(); g.strokeStyle = "rgba(40,10,40,.55)"; g.lineWidth = 2; g.stroke(); }
   },
-  "caustics-ot"(g) {
+  "caustics-ot-math"(g) {
     g.fillStyle = "rgba(143,208,255,.28)"; g.strokeStyle = "#8fd0ff"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-118, -34);
     for (let i = 0; i <= 40; i++) { const x = -118 + (236 * i) / 40; g.lineTo(x, -34 + 7 * Math.sin(i * 0.9) + 4 * Math.sin(i * 2.1)); } g.lineTo(118, -62); g.lineTo(-118, -62); g.closePath(); g.fill(); g.stroke();
     const heart = (t) => [16 * Math.sin(t) ** 3 * 4.6, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 1.5 + 98];
