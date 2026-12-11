@@ -1,6 +1,6 @@
 # 3차원 수학 체험센터
 
-Babylon.js와 three.js로 만든 3차원 수학 시각화 50개를 한곳에 모은 가상 체험센터입니다. 복도를 걸으며 문을 열고 방에 들어가면 그 체험관이 열립니다. [3D 과학 실험실](https://infgrp.github.io/science-3d-gallery/)과 같은 틀로 만들었습니다.
+Babylon.js와 three.js로 만든 3차원 수학 시각화 50개와 해설 영상 상영관 하나를 한곳에 모은 가상 체험센터입니다. 복도를 걸으며 문을 열고 방에 들어가면 그 체험관이 열립니다. [3D 과학 실험실](https://infgrp.github.io/science-3d-gallery/)과 같은 틀로 만들었습니다.
 
 ## 체험관
 

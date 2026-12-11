@@ -469,4 +469,14 @@ const ART = {
     g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(0, cy, R, 0, TAU); g.stroke();
     glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffd98a"; g.lineWidth = 2; for (const [x, y] of [[-112, 104], [-40, 112], [70, 108], [124, 84]]) { poly(g, [[0, cy - R], [x, y]]); g.stroke(); } disc(g, 0, cy - R, 6, "#ffd98a"); glowOff(g);
   },
+  // ── 2026-12 추가: 해설 영상 방 ──
+  "fourier-series-video"(g) {
+    g.fillStyle = "#0c0e18"; g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 3; g.beginPath(); g.roundRect(-128, -92, 256, 150, 10); g.fill(); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 1.5; poly(g, [[-112, -17], [112, -17]]); g.stroke();
+    g.strokeStyle = "#c9d1e0"; g.lineWidth = 2.5; poly(g, [[-104, -17], [-104, -59], [0, -59], [0, 25], [104, 25], [104, -17]]); g.stroke();
+    const f = (x) => { const t = ((x + 104) / 208) * TAU; let y = 0; for (let n = 1; n <= 5; n += 2) y += Math.sin(n * t) / n; return -17 - 42 * (4 / Math.PI) * y; };
+    glowOn(g, "#ffd98a", 10); g.strokeStyle = "#ffd98a"; g.lineWidth = 3.5; g.beginPath(); for (let x = -104; x <= 104; x += 2) { x === -104 ? g.moveTo(x, f(x)) : g.lineTo(x, f(x)); } g.stroke(); glowOff(g);
+    disc(g, 0, 96, 26, "#f0b25a"); g.fillStyle = "#17130a"; g.beginPath(); g.moveTo(-8, 83); g.lineTo(14, 96); g.lineTo(-8, 109); g.closePath(); g.fill();
+    label(g, "⟨f, g⟩", -84, 98, "#8fd0ff", "700 30px serif"); label(g, "∫", 84, 98, "#ff9ed8", "700 44px serif");
+  },
 };
