@@ -1253,6 +1253,7 @@ async function enterRoom(k) {
     d.hinge.rotation.y = -d.side * 1.72;
     setMode("room");
     showRoomUI(k);
+    if (P[k] && P[k].auto) openLab(k);   // 상영관: 들어서면 바로 상영
   }
 }
 async function exitRoom(force = false) {
