@@ -479,4 +479,17 @@ const ART = {
     disc(g, 0, 96, 26, "#f0b25a"); g.fillStyle = "#17130a"; g.beginPath(); g.moveTo(-8, 83); g.lineTo(14, 96); g.lineTo(-8, 109); g.closePath(); g.fill();
     label(g, "⟨f, g⟩", -84, 98, "#8fd0ff", "700 30px serif"); label(g, "∫", 84, 98, "#ff9ed8", "700 44px serif");
   },
+  "integral-video-room"(g) {
+    g.fillStyle = "#f6f4ec"; g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 3; g.beginPath(); g.roundRect(-128, -92, 256, 150, 10); g.fill(); g.stroke();
+    g.strokeStyle = "#3a3f52"; g.lineWidth = 2; poly(g, [[-112, 40], [-8, 40]]); g.stroke(); poly(g, [[-104, 46], [-104, -78]]); g.stroke();
+    const f = (x) => 40 - 78 * Math.sqrt(Math.max(0, (x + 104) / 96)) * (1 - 0.25 * (x + 104) / 96);
+    g.fillStyle = "rgba(60,90,255,.45)"; g.beginPath(); g.moveTo(-84, 40); for (let x = -84; x <= -20; x += 2) g.lineTo(x, f(x)); g.lineTo(-20, 40); g.closePath(); g.fill();
+    g.strokeStyle = "#2238d8"; g.lineWidth = 3; g.beginPath(); for (let x = -104; x <= -8; x += 2) { x === -104 ? g.moveTo(x, f(x)) : g.lineTo(x, f(x)); } g.stroke();
+    const cx = 62, cy = 30, R = (t) => 44 + 26 * Math.cos(2 * t - 0.9);
+    g.fillStyle = "rgba(255,70,70,.4)"; g.beginPath(); g.moveTo(cx, cy); for (let t = 0.35; t <= 1.75; t += 0.05) g.lineTo(cx + R(t) * Math.cos(t), cy - R(t) * Math.sin(t)); g.closePath(); g.fill();
+    g.strokeStyle = "#d82222"; g.lineWidth = 3; g.beginPath(); for (let t = 0.1; t <= 2.2; t += 0.05) { const x = cx + R(t) * Math.cos(t), y = cy - R(t) * Math.sin(t); t === 0.1 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
+    g.strokeStyle = "#3a3f52"; g.lineWidth = 1.5; for (const t of [0.35, 0.8, 1.3, 1.75]) { poly(g, [[cx, cy], [cx + R(t) * Math.cos(t), cy - R(t) * Math.sin(t)]]); g.stroke(); }
+    disc(g, 0, 96, 26, "#f0b25a"); g.fillStyle = "#17130a"; g.beginPath(); g.moveTo(-8, 83); g.lineTo(14, 96); g.lineTo(-8, 109); g.closePath(); g.fill();
+    label(g, "∫ du", -84, 98, "#8fd0ff", "italic 700 30px serif"); label(g, "½r²dθ", 86, 98, "#ff9ed8", "italic 700 26px serif");
+  },
 };
