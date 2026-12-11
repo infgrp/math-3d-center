@@ -415,4 +415,58 @@ const ART = {
     g.save(); g.translate(0, -104); dsc(0, -4.9, 20, cols[4]); g.restore();
     g.setLineDash([5, 6]); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.beginPath(); g.moveTo(-88, -36); g.quadraticCurveTo(-60, -118, -16, -106); g.stroke(); g.setLineDash([]);
   },
+  // ── 2026-12 추가 (넷째 묶음) ──
+  "monty-hall-birthday"(g) {
+    const cols = ["#8fd0ff", "#ff8fb8", "#8be8b0"];
+    for (let i = 0; i < 3; i++) { const x = -88 + i * 88; g.fillStyle = "#2b2f47"; g.fillRect(x - 36, -92, 72, 176);
+      if (i === 2) { g.fillStyle = "#11131d"; g.fillRect(x - 30, -86, 60, 164); g.fillStyle = "#f1ede2"; g.fillRect(x - 20, 22, 34, 20); g.fillRect(x + 8, 6, 14, 18); g.fillStyle = "#6a5a48"; g.fillRect(x - 17, 42, 5, 22); g.fillRect(x + 6, 42, 5, 22); }
+      else { g.fillStyle = cols[i]; glowOn(g, cols[i], 10); g.fillRect(x - 30, -86, 60, 164); glowOff(g); disc(g, x + 20, 0, 4.5, "#ffd98a"); label(g, i === 0 ? "?" : "?", x, -24, "#fff", "700 46px serif"); } }
+    g.fillStyle = "#ffd98a"; g.beginPath(); g.moveTo(-88, 96); g.lineTo(-100, 118); g.lineTo(-76, 118); g.closePath(); g.fill();
+  },
+  "random-walk-3d"(g) {
+    let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 1; for (let k = -120; k <= 120; k += 24) { poly(g, [[k, -120], [k, 120]]); g.stroke(); poly(g, [[-120, k], [120, k]]); g.stroke(); }
+    let x = 0, y = 0; const pts = [[0, 0]]; for (let i = 0; i < 150; i++) { const d = Math.floor(rnd() * 4); const nx = x + [12, -12, 0, 0][d], ny = y + [0, 0, 12, -12][d]; if (Math.abs(nx) <= 120 && Math.abs(ny) <= 120) { x = nx; y = ny; pts.push([x, y]); } }
+    glowOn(g, "#ffd98a", 10); g.strokeStyle = "#ffd98a"; g.lineWidth = 3; g.lineJoin = "round"; poly(g, pts); g.stroke(); glowOff(g);
+    disc(g, 0, 0, 8, "#fff"); disc(g, x, y, 7, "#ff8fb8");
+  },
+  "clt-dice-tower"(g) {
+    const n = 13; for (let i = 0; i < n; i++) { const z = (i - 6) / 2.2, h = 190 * Math.exp(-z * z / 2), x = -117 + i * 18; g.fillStyle = `hsl(${205 - Math.abs(i - 6) * 20},65%,66%)`; g.fillRect(x - 7, 96 - h, 14, h); }
+    glowOn(g, "#ffd98a", 10); g.strokeStyle = "#ffd98a"; g.lineWidth = 3.5; g.beginPath(); for (let x = -130; x <= 130; x += 4) { const z = x / 18 / 2.2, y = 96 - 190 * Math.exp(-z * z / 2); x === -130 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); glowOff(g);
+    g.fillStyle = "#f6f1e4"; g.beginPath(); g.roundRect(-128, -128, 54, 54, 10); g.fill(); for (const [a, b] of [[-1, -1], [1, 1], [0, 0], [-1, 1], [1, -1]]) disc(g, -101 + a * 14, -101 + b * 14, 5, "#1b1c26");
+  },
+  "cavalieri-sphere-volume"(g) {
+    g.fillStyle = "rgba(143,208,255,.35)"; g.strokeStyle = "#8fd0ff"; g.lineWidth = 3; g.beginPath(); g.arc(-66, 60, 62, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "rgba(139,232,176,.3)"; g.strokeStyle = "#8be8b0"; g.fillRect(8, -2, 124, 62); g.strokeRect(8, -2, 124, 62);
+    g.fillStyle = "rgba(255,143,184,.55)"; g.beginPath(); g.moveTo(8, -2); g.lineTo(132, -2); g.lineTo(70, 60); g.closePath(); g.fill();
+    glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffd98a"; g.lineWidth = 6; const w = Math.sqrt(62 * 62 - 28 * 28);
+    poly(g, [[-66 - w, 32], [-66 + w, 32]]); g.stroke(); poly(g, [[8, 32], [70 - 28, 32]]); g.stroke(); poly(g, [[70 + 28, 32], [132, 32]]); g.stroke(); glowOff(g);
+    label(g, "=", 0, -44, "#ffd98a", "700 50px serif"); label(g, "⅔πr³", 0, -100, "#fff", "700 38px serif");
+  },
+  "solid-of-revolution-lab"(g) {
+    const f = (x) => 34 + 26 * Math.sin((x + 110) / 38);
+    for (let i = 0; i < 10; i++) { const x = -110 + i * 22, r = f(x + 11); g.fillStyle = `hsl(${30 + i * 17},62%,64%)`; g.beginPath(); g.ellipse(x + 11, 0, 7, r, 0, 0, TAU); g.fill(); g.fillRect(x, -r, 11, 2 * r); g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 1; g.beginPath(); g.ellipse(x + 11, 0, 7, r, 0, 0, TAU); g.stroke(); }
+    glowOn(g, "#ffd98a", 10); g.strokeStyle = "#ffd98a"; g.lineWidth = 4; g.beginPath(); for (let x = -110; x <= 116; x += 4) { x === -110 ? g.moveTo(x, -f(x)) : g.lineTo(x, -f(x)); } g.stroke(); glowOff(g);
+    arrow(g, -134, 0, 138, 0, "#fff", 2, 9);
+    g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.ellipse(-124, 0, 9, 22, 0, 0.6, TAU - 0.6); g.stroke();
+  },
+  "complex-function-landscape"(g) {
+    const im = g.createImageData(240, 240);
+    for (let j = 0; j < 240; j++) for (let i = 0; i < 240; i++) { const x = (i - 120) / 70, y = (120 - j) / 70, k = (j * 240 + i) * 4;
+      if (x * x + y * y > 2.9) continue;
+      const re = x * x * x - 3 * x * y * y - 1, mi = 3 * x * x * y - y * y * y, r = Math.hypot(re, mi), h = ((Math.atan2(mi, re) / TAU) % 1 + 1) % 1, lg = Math.log2(r + 1e-9), l = 0.38 + 0.22 * (lg - Math.floor(lg));
+      const c = (n) => { const kk = (n + h * 12) % 12, a = 0.85 * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1))); };
+      im.data[k] = c(0); im.data[k + 1] = c(8); im.data[k + 2] = c(4); im.data[k + 3] = 255; }
+    const t = document.createElement("canvas"); t.width = t.height = 240; t.getContext("2d").putImageData(im, 0, 0); g.drawImage(t, -120, -120);
+    g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 70, 0, TAU); g.stroke();
+    for (let k = 0; k < 3; k++) disc(g, 70 * Math.cos((k * TAU) / 3), -70 * Math.sin((k * TAU) / 3), 6, "#111");
+  },
+  "riemann-sphere-mobius"(g) {
+    g.strokeStyle = "rgba(143,208,255,.55)"; g.lineWidth = 1.5; for (let k = -4; k <= 4; k++) { poly(g, [[-130 + k * 6, 60 + k * 14], [130 + k * 6, 60 + k * 14]]); g.stroke(); poly(g, [[k * 30 - 40, 4], [k * 34 + 46, 118]]); g.stroke(); }
+    const R = 66, cy = -18; g.beginPath(); g.arc(0, cy, R, 0, TAU); g.fillStyle = "rgba(40,54,120,.85)"; g.fill();
+    g.strokeStyle = "rgba(255,143,184,.8)"; for (const k of [0.3, 0.62, 0.9]) { g.beginPath(); g.ellipse(0, cy, R * k, R, 0, 0, TAU); g.stroke(); }
+    g.strokeStyle = "rgba(143,208,255,.85)"; for (const k of [-0.6, -0.2, 0.25, 0.65]) { const rr = R * Math.sqrt(1 - k * k); g.beginPath(); g.ellipse(0, cy + R * k, rr, rr * 0.28, 0, 0, TAU); g.stroke(); }
+    g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.arc(0, cy, R, 0, TAU); g.stroke();
+    glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffd98a"; g.lineWidth = 2; for (const [x, y] of [[-112, 104], [-40, 112], [70, 108], [124, 84]]) { poly(g, [[0, cy - R], [x, y]]); g.stroke(); } disc(g, 0, cy - R, 6, "#ffd98a"); glowOff(g);
+  },
 };

@@ -233,6 +233,24 @@ const FACTS = {
         label(g, "0", -60, 148, INK, "600 22px serif"); label(g, "1/2", 0, 148, GOLD, "600 20px serif"); label(g, "1", 60, 148, INK, "600 22px serif");
         label(g, "영점", 48, -100, PINK, KO(22)); label(g, "임계선", 140, -20, GOLD, KO(22));
       } },
+    { n: "카발리에리의 원리", f: "V(구) = 4/3 πr³", d: "두 입체를 같은 높이에서 자른 단면의 넓이가 언제나 같으면 부피도 같다. 반구의 단면 π(r² − h²) 은 원기둥에서 원뿔을 파낸 입체의 고리 모양 단면과 같다. 그래서 반구의 부피는 πr³ − ⅓πr³ 이다.",
+      a(g) {
+        const R = 104, h = 46, w = Math.sqrt(R * R - h * h), y0 = 96;
+        g.fillStyle = "rgba(143,208,255,.28)"; g.beginPath(); g.arc(-122, y0, R, Math.PI, 0); g.closePath(); g.fill(); mCurve(g, (t) => [-122 + R * Math.cos(t), y0 - R * Math.sin(t)], 0, Math.PI, SKY, 3); mLine(g, [[-226, y0], [-18, y0]], SKY, 3);
+        g.fillStyle = "rgba(139,232,176,.25)"; g.fillRect(20, y0 - R, 2 * R, R); g.strokeStyle = MINT; g.lineWidth = 3; g.strokeRect(20, y0 - R, 2 * R, R);
+        g.fillStyle = "rgba(255,143,184,.5)"; g.beginPath(); g.moveTo(20, y0 - R); g.lineTo(20 + 2 * R, y0 - R); g.lineTo(20 + R, y0); g.closePath(); g.fill();
+        glowOn(g, GOLD, 12); mLine(g, [[-122 - w, y0 - h], [-122 + w, y0 - h]], GOLD, 6); mLine(g, [[20, y0 - h], [20 + R - h, y0 - h]], GOLD, 6); mLine(g, [[20 + R + h, y0 - h], [20 + 2 * R, y0 - h]], GOLD, 6); glowOff(g);
+        mLine(g, [[-122, y0], [-122, y0 - h]], "#fff", 2); mLine(g, [[-122, y0], [-122 + w, y0 - h]], "#fff", 2); label(g, "h", -136, y0 - h / 2, "#fff", "italic 700 22px serif"); label(g, "r", -70, y0 - 8, "#fff", "italic 700 22px serif");
+        label(g, "π(r² − h²)", -122, -70, GOLD, "700 26px serif"); label(g, "πr² − πh²", 124, -70, GOLD, "700 26px serif"); label(g, "=", 0, -70, "#fff", "700 34px serif");
+      } },
+    { n: "회전체의 부피", f: "V = ∫ π f(x)² dx", d: "곡선을 x축 둘레로 돌린 입체를 축에 수직으로 얇게 썰면, 조각 하나는 반지름 f(x), 두께 dx 인 원판이다. 원판의 부피 π f(x)² dx 를 모두 더한 것이 정적분이다.",
+      a(g) {
+        const f = (x) => 46 + 34 * Math.sin((x + 200) / 62);
+        for (let i = 0; i < 12; i++) { const x = -200 + i * 33, r = f(x + 33); g.fillStyle = `hsla(${30 + i * 15},60%,62%,.9)`; g.fillRect(x, -r, 33 - 3, 2 * r); g.beginPath(); g.ellipse(x + 30, 0, 9, r, 0, 0, Math.PI * 2); g.fill(); g.strokeStyle = "rgba(0,0,0,.4)"; g.lineWidth = 1.2; g.stroke(); }
+        glowOn(g, GOLD, 10); mCurve(g, (x) => [x, -f(x)], -200, 200, GOLD, 4); glowOff(g);
+        arrow(g, -236, 0, 240, 0, "#fff", 2, 10); label(g, "x", 236, 22, DIM, "italic 600 22px serif"); label(g, "y = f(x)", 150, -118, GOLD, "italic 700 24px serif");
+        g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.ellipse(-222, 0, 11, 30, 0, 0.7, Math.PI * 2 - 0.7); g.stroke();
+      } },
   ],
   prob: [
     { n: "파스칼 삼각형과 이항분포", f: "P(X = k) = ₙCₖ p^{k} (1 − p)^{n−k}", d: "위의 두 수를 더해 아래 수를 만든다. n 번째 줄의 수는 골턴 보드에서 공이 각 칸에 이르는 길의 수이고, 전체로 나누면 그 칸에 떨어질 확률이 된다.",
@@ -249,6 +267,40 @@ const FACTS = {
         arrow(g, -240, 130, 240, 130, DIM, 2, 10);
         for (let k = -3; k <= 3; k++) { mLine(g, [[k * 62, 124], [k * 62, 136]], "#fff", 2); label(g, k === 0 ? "m" : (k > 0 ? "+" : "−") + Math.abs(k) + "σ", k * 62, 156, DIM, "600 20px serif"); }
         label(g, "68%", 0, 60, "#fff", "700 30px serif");
+      } },
+    { n: "몬티 홀 문제", f: "바꾸면 2/3, 지키면 1/3", d: "문 셋 가운데 하나를 고르면, 답을 아는 사회자가 남은 문 가운데 염소 문을 연다. 처음 고른 문이 맞을 확률은 1/3 그대로이므로, 남은 한 문이 나머지 2/3 을 모두 가져간다.",
+      a(g) {
+        const cols = [SKY, PINK, MINT];
+        for (let i = 0; i < 3; i++) { const x = -150 + i * 150; g.fillStyle = "#2b2f47"; g.fillRect(x - 52, -120, 104, 210);
+          if (i === 2) { g.fillStyle = "#0f1119"; g.fillRect(x - 44, -112, 88, 196); g.fillStyle = "#f1ede2"; g.fillRect(x - 28, 26, 46, 26); g.fillRect(x + 10, 6, 18, 24); g.fillStyle = "#8a7a66"; g.fillRect(x - 24, 52, 6, 28); g.fillRect(x + 8, 52, 6, 28); }
+          else { g.fillStyle = cols[i]; g.fillRect(x - 44, -112, 88, 196); disc(g, x + 30, -10, 6, GOLD); } }
+        label(g, "1/3", -150, -20, "#10121c", "700 40px serif"); label(g, "2/3", 0, -20, "#10121c", "700 40px serif"); label(g, "염소", 150, 112, DIM, KO(20));
+        label(g, "처음 고른 문", -150, 112, DIM, KO(20)); label(g, "바꿀 문", 0, 112, GOLD, KO(20, 700));
+      } },
+    { n: "생일 문제", f: "23명이면 50.7%", d: "한 반에 생일이 같은 두 사람이 있을 확률은 23명에서 절반을 넘고 57명이면 99%가 된다. 견주는 것은 사람이 아니라 쌍이다. 23명이면 쌍이 253개나 된다.",
+      a(g) {
+        const P = (n) => { let q = 1; for (let k = 0; k < n; k++) q *= (365 - k) / 365; return 1 - q; };
+        arrow(g, -220, 120, 232, 120, DIM, 2, 10); arrow(g, -220, 120, -220, -150, DIM, 2, 10);
+        const X = (n) => -220 + n * 6.2, Y = (p) => 120 - p * 240;
+        mLine(g, [[-220, Y(0.5)], [225, Y(0.5)]], "rgba(255,255,255,.3)", 1.5); label(g, "50%", -246, Y(0.5), DIM, "600 18px serif"); label(g, "100%", -250, Y(1), DIM, "600 18px serif");
+        glowOn(g, GOLD, 10); mCurve(g, (n) => [X(n), Y(P(n))], 0, 70, GOLD, 4); glowOff(g);
+        mLine(g, [[X(23), 120], [X(23), Y(P(23))]], PINK, 2.5); disc(g, X(23), Y(P(23)), 7, PINK); label(g, "23명", X(23), 142, PINK, KO(20, 700));
+        label(g, "학생 수", 190, 144, DIM, KO(18));
+      } },
+    { n: "무작위 걷기", f: "거리 ≈ √n", d: "아무 방향으로나 n 걸음을 걸으면 출발점에서 평균 √n 걸음쯤 떨어진다. 직선과 평면에서는 언젠가 반드시 출발점에 돌아오지만 공간에서는 돌아올 확률이 34%뿐이다(포여, 1921).",
+      a(g) {
+        let sd = 5; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+        for (const [col, lw] of [[SKY, 1.6], [MINT, 1.6], [PINK, 1.6], [GOLD, 3.2]]) { let x = 0, y = 0; const pts = [[0, 0]]; for (let i = 0; i < 260; i++) { const d = Math.floor(rnd() * 4); x += [9, -9, 0, 0][d]; y += [0, 0, 9, -9][d]; if (Math.abs(x) > 232 || Math.abs(y) > 150) break; pts.push([x, y]); } mLine(g, pts, col, lw); disc(g, x, y, 5, col); }
+        g.setLineDash([6, 7]); g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 9 * Math.sqrt(260), 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+        disc(g, 0, 0, 8, "#fff"); label(g, "√n", 9 * Math.sqrt(260) * 0.72 + 16, -9 * Math.sqrt(260) * 0.72 - 6, "#fff", "700 26px serif");
+      } },
+    { n: "중심극한정리", f: "합의 표준편차 = √n · σ", d: "어떤 분포에서 뽑든, 여러 개를 더한 합은 개수가 늘수록 정규분포에 가까워진다. 주사위 한 개는 고른 분포이지만 두 개의 합은 세모꼴, 여러 개의 합은 종 모양이 된다.",
+      a(g) {
+        const draw = (cx, vals, t) => { const mx = Math.max(...vals), w = 124 / vals.length; vals.forEach((v, i) => { g.fillStyle = SKY; g.fillRect(cx - 62 + i * w + 1, 96 - (v / mx) * 170, w - 2, (v / mx) * 170); }); label(g, t, cx, 128, DIM, KO(20)); };
+        draw(-158, [1, 1, 1, 1, 1, 1], "1개"); draw(0, [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1], "2개");
+        const v = []; for (let i = 0; i < 21; i++) { const z = (i - 10) / 3.4; v.push(Math.exp(-z * z / 2)); } draw(158, v, "여러 개");
+        glowOn(g, GOLD, 10); mCurve(g, (x) => [158 + x, 96 - 170 * Math.exp(-((x / 62 * 10 / 3.4) ** 2) / 2)], -62, 62, GOLD, 3.5); glowOff(g);
+        arrow(g, -86, 20, -70, 20, "#fff", 2.5, 9); arrow(g, 72, 20, 88, 20, "#fff", 2.5, 9);
       } },
   ],
   chaos: [
@@ -426,6 +478,29 @@ const FACTS = {
         body(-22, 72, "rgba(255,226,138,1)", [0]); body(156, 84, "rgba(255,143,184,1)", [-36, 36]);
         label(g, "g = 0", -170, 76, DIM, "italic 600 24px serif"); label(g, "g = 1", -22, 76, DIM, "italic 600 24px serif"); label(g, "g = 2", 156, 76, DIM, "italic 600 24px serif");
         label(g, "2", -170, 122, SKY, "700 40px serif"); label(g, "0", -22, 122, GOLD, "700 40px serif"); label(g, "−2", 156, 122, PINK, "700 40px serif");
+      } },
+  ],
+  num: [
+    { n: "복소평면과 오일러 공식", f: "e^{iθ} = cos θ + i sin θ", d: "복소수 a + bi 를 평면의 점 (a, b) 로 본다. 크기가 1 이고 편각이 θ 인 수가 e^(iθ) 이다. 복소수를 곱하면 크기는 곱해지고 편각은 더해진다. θ = π 를 넣으면 e^(iπ) + 1 = 0 이 된다.",
+      a(g) {
+        const R = 112; arrow(g, -210, 0, 215, 0, DIM, 2, 10); arrow(g, 0, 150, 0, -155, DIM, 2, 10); label(g, "실수", 196, 22, DIM, KO(18)); label(g, "허수", 30, -146, DIM, KO(18));
+        g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke();
+        const th = 0.95, x = R * Math.cos(th), y = -R * Math.sin(th);
+        mLine(g, [[x, 0], [x, y]], PINK, 2.5); mLine(g, [[0, 0], [x, 0]], SKY, 4); glowOn(g, GOLD, 10); mLine(g, [[0, 0], [x, y]], GOLD, 4); disc(g, x, y, 8, GOLD); glowOff(g);
+        g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 30, -th, 0); g.stroke(); label(g, "θ", 42, -18, "#fff", "italic 700 22px serif");
+        label(g, "cos θ", x / 2, 20, SKY, "italic 700 20px serif"); label(g, "sin θ", x + 38, y / 2, PINK, "italic 700 20px serif"); label(g, "e^{iθ}".replace("^{iθ}", "ⁱᶿ"), x + 26, y - 16, GOLD, "italic 700 28px serif");
+        disc(g, -R, 0, 6, MINT); label(g, "−1", -R - 22, -18, MINT, "700 22px serif"); disc(g, R, 0, 5, "#fff"); label(g, "1", R + 14, -16, "#fff", "700 22px serif"); label(g, "i", 14, -R - 14, "#fff", "italic 700 22px serif");
+      } },
+    { n: "입체 사영과 리만 구면", f: "∞ 도 하나의 점", d: "평면 위에 공을 놓고 북극과 평면의 점을 직선으로 이으면 공과 한 점에서 만난다. 평면의 모든 점이 공 위의 점과 짝이 되고, 남는 북극 하나가 무한대가 된다. 원과 직선은 모두 공 위의 원이 된다.",
+      a(g) {
+        const R = 92, cy = -34, by = cy + R;
+        g.fillStyle = "rgba(143,208,255,.1)"; g.beginPath(); g.moveTo(-235, by + 46); g.lineTo(-150, by - 22); g.lineTo(235, by - 22); g.lineTo(190, by + 46); g.closePath(); g.fill(); g.strokeStyle = "rgba(143,208,255,.5)"; g.lineWidth = 1.5; g.stroke();
+        g.beginPath(); g.arc(0, cy, R, 0, Math.PI * 2); g.fillStyle = "rgba(40,54,120,.6)"; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.stroke();
+        g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, cy, R, R * 0.26, 0, 0, Math.PI * 2); g.stroke();
+        const N = [0, cy - R]; glowOn(g, GOLD, 10);
+        for (const [px, col] of [[-196, PINK], [128, MINT], [216, SKY]]) { const py = by + 10, dx = px - N[0], dy = py - N[1], a = dx * dx + dy * dy, b = 2 * (dx * (N[0]) + dy * (N[1] - cy)), t = -b / a; const sx = N[0] + t * dx, sy = N[1] + t * dy;
+          mLine(g, [N, [px, py]], "rgba(255,217,138,.75)", 2); disc(g, px, py, 7, col); disc(g, sx, sy, 6, col); }
+        disc(g, N[0], N[1], 7, GOLD); glowOff(g); label(g, "북극 = ∞", 0, cy - R - 24, GOLD, KO(22, 700)); label(g, "평면", -196, by + 68, DIM, KO(18));
       } },
   ],
   art: [
