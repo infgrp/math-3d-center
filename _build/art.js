@@ -483,7 +483,7 @@ const ART = {
     label(g, "T", px + tx * 92, py + ty * 92, "#ff8f9a", "italic 700 30px serif"); label(g, "N", px - ty * 80, py + tx * 80, "#7cf0b4", "italic 700 30px serif"); label(g, "B", px - 50, py - 62, "#8cc4ff", "italic 700 30px serif");
     label(g, "κ, τ", 92, 92, "#ffd98a", "italic 700 26px serif");
   },
-  "kepler-laws-3d"(g) {
+  "kepler-laws-3d-math"(g) {
     // 타원 궤도, 초점의 태양, 같은 시간 부채꼴 두 개
     const a = 118, e = 0.6, b = a * Math.sqrt(1 - e * e), cx = -a * e + 18, sun = [cx + a * e, 0];
     const pos = (E) => [cx + a * Math.cos(E), -b * Math.sin(E)];
