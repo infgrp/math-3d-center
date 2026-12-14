@@ -598,6 +598,25 @@ const FACTS = {
         dsc(-150, 0, 124, cols[0]); dsc(-150, 1, 100, cols[1]); dsc(-150, 2, 76, cols[2]); dsc(150, 0, 52, cols[3]); dsc(0, 0, 30, cols[4]);
         label(g, "1, 3, 7, 15, 31, 63, …", 0, -120, "#fff", "700 30px serif");
       } },
+    { n: "원 위의 원, 에피사이클", f: "z(t) = Σ c_{k} e^{ikt}", d: "원 위에 원을 얹어 각자 다른 빠르기로 돌리면 끝점이 복잡한 곡선을 그린다. 닫힌 곡선이라면 무엇이든 원을 충분히 많이 쓰면 원하는 만큼 가깝게 그릴 수 있다. 큰 원은 대강의 모양을, 작은 원은 세부를 맡는다.",
+      a(g) {
+        const R = [86, 44, 24, 12], W = [1, -2, 4, -7], ph = [0.4, 1.2, 0.2, 2.1];
+        const tip = (t, n = R.length) => { let x = -10, y = 0; for (let k = 0; k < n; k++) { x += R[k] * Math.cos(W[k] * t + ph[k]); y += R[k] * Math.sin(W[k] * t + ph[k]); } return [x, y]; };
+        const pts = []; for (let i = 0; i <= 400; i++) pts.push(tip((i / 400) * TAU));
+        glowOn(g, GOLD, 12); mLine(g, pts, GOLD, 3.5, true); glowOff(g);
+        const t = 1.3; let c = [-10, 0];
+        for (let k = 0; k < R.length; k++) { g.strokeStyle = "rgba(143,208,255,.6)"; g.lineWidth = 2; g.beginPath(); g.arc(c[0], c[1], R[k], 0, TAU); g.stroke(); const n = tip(t, k + 1); mLine(g, [c, n], "#e9edff", 2.6); disc(g, ...c, 3.5, "#e9edff"); c = n; }
+        disc(g, ...c, 7, PINK);
+      } },
+    { n: "한붓그리기", f: "홀수점의 개수 = 0 또는 2", d: "모든 선을 한 번씩만 지나 한 번에 그리려면 홀수 개의 선이 모인 점이 없거나 두 개뿐이어야 한다(오일러, 1736). 쾨니히스베르크의 다리 일곱 개는 홀수점이 넷이라 한 번에 건널 수 없다. 초상 선화도 이렇게 한 줄로 이어 그린다.",
+      a(g) {
+        const A = [-150, -10], B = [0, -105], C = [0, 95], D = [155, -5];
+        const arc = (p, q, bend, col) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy); g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.moveTo(...p); g.quadraticCurveTo(mx - (dy / L) * bend, my + (dx / L) * bend, ...q); g.stroke(); };
+        glowOn(g, SKY, 8);
+        arc(A, B, 34, SKY); arc(A, B, -34, SKY); arc(A, C, 34, SKY); arc(A, C, -34, SKY); arc(A, D, 0, SKY); arc(B, D, 0, SKY); arc(C, D, 0, SKY);
+        glowOff(g);
+        for (const [p, n] of [[A, 5], [B, 3], [C, 3], [D, 3]]) { glowOn(g, PINK, 14); disc(g, ...p, 15, PINK); glowOff(g); label(g, String(n), p[0], p[1] + 1, "#1a1020", "700 20px serif"); }
+      } },
   ],
 };
 

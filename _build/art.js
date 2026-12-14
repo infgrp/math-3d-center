@@ -497,6 +497,23 @@ const ART = {
     const pl = pos(1.6); disc(g, ...pl, 9, "#5fa8ff"); arrow(g, ...pl, pl[0] - 54, pl[1] + 6, "#4fa3ff", 3.5, 12);
     label(g, "T² ∝ a³", 0, 96, "#ffd98a", "italic 700 26px serif");
   },
+  "epicycle-portrait-3d"(g) {
+    // 원 사슬의 끝이 인물(머리·안경·어깨) 선화를 그려 가는 모습
+    glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffe2a8"; g.lineWidth = 3.2;
+    g.beginPath(); g.ellipse(18, -40, 46, 56, 0, 0, TAU); g.stroke();                       // 얼굴
+    g.beginPath(); g.moveTo(-30, -62); g.bezierCurveTo(-34, -118, 70, -126, 66, -60); g.stroke();   // 머리카락
+    g.beginPath(); g.roundRect(-14, -50, 28, 20, 6); g.roundRect(24, -50, 28, 20, 6); g.moveTo(14, -42); g.lineTo(24, -42); g.stroke();   // 안경
+    g.beginPath(); g.moveTo(4, -8); g.quadraticCurveTo(18, 0, 32, -8); g.stroke();             // 입
+    g.beginPath(); g.moveTo(-6, 14); g.lineTo(-74, 44); g.lineTo(-96, 112); g.moveTo(42, 14); g.lineTo(110, 44); g.lineTo(122, 84); g.stroke();   // 어깨
+    glowOff(g);
+    const R = [52, 28, 15, 8], th = [2.4, -0.7, 1.9, 0.4]; let c = [-71, 44];   // 끝점이 왼쪽 어깨선 위에 오게
+    for (let k = 0; k < R.length; k++) {
+      g.strokeStyle = "rgba(143,190,255,.6)"; g.lineWidth = 2; g.beginPath(); g.arc(c[0], c[1], R[k], 0, TAU); g.stroke();
+      const n = [c[0] + R[k] * Math.cos(th[k]), c[1] + R[k] * Math.sin(th[k])];
+      g.strokeStyle = "#c9d6ff"; g.lineWidth = 2.6; poly(g, [c, n]); g.stroke(); disc(g, ...c, 3.2, "#c9d6ff"); c = n;
+    }
+    glowOn(g, "#ffd98a", 18); disc(g, ...c, 6.5, "#fff3d6"); glowOff(g);
+  },
   "fourier-series-video"(g) {
     g.fillStyle = "#0c0e18"; g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 3; g.beginPath(); g.roundRect(-128, -92, 256, 150, 10); g.fill(); g.stroke();
     g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 1.5; poly(g, [[-112, -17], [112, -17]]); g.stroke();
