@@ -251,6 +251,45 @@ const FACTS = {
         arrow(g, -236, 0, 240, 0, "#fff", 2, 10); label(g, "x", 236, 22, DIM, "italic 600 22px serif"); label(g, "y = f(x)", 150, -118, GOLD, "italic 700 24px serif");
         g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.ellipse(-222, 0, 11, 30, 0, 0.7, Math.PI * 2 - 0.7); g.stroke();
       } },
+    { n: "곡률과 접촉원", f: "κ = ‖r′ × r″‖ / ‖r′‖³,  R = 1/κ", d: "곡선이 휘는 정도는 단위접선벡터가 단위 길이마다 방향을 얼마나 바꾸는지로 잰다. 그 점에서 곡선을 가장 잘 흉내 내는 원의 반지름이 1/κ 이다.",
+      a(g) {
+        const f = (x) => 60 - 0.0042 * x * x;
+        mCurve(g, (x) => [x, -f(x) + 40], -220, 220, SKY, 4);
+        const R = 1 / (2 * 0.0042);   // 꼭짓점의 곡률 반지름
+        glowOn(g, GOLD, 10); g.strokeStyle = GOLD; g.lineWidth = 3; g.beginPath(); g.arc(0, -20 + R, R, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); glowOff(g);
+        g.setLineDash([7, 6]); mLine(g, [[0, -20], [0, 140]], GOLD, 2); g.setLineDash([]);
+        disc(g, 0, -20, 8, "#fff"); arrow(g, 0, -20, 110, -20, "#ff8f9a", 4, 14); arrow(g, 0, -20, 0, 50, MINT, 4, 14);
+        label(g, "T", 126, -24, "#ff8f9a", "italic 700 26px serif"); label(g, "N", 22, 60, MINT, "italic 700 26px serif"); label(g, "R = 1/κ", 70, 110, GOLD, "italic 700 24px serif");
+      } },
+    { n: "프레네–세레 공식", f: "T′ = κN,  N′ = −κT + τB,  B′ = −τN", d: "곡선을 따라가는 세 단위벡터 T, N, B 는 곡률 κ 와 비틀림 τ 만으로 움직인다. 계수 행렬이 반대칭인 것은 세 벡터가 늘 서로 수직이기 때문이다.",
+      a(g) {
+        const H = (t) => [-210 + t * 30, 70 * Math.sin(t * 1.4) * 0.35 - 40 * Math.cos(t * 1.4) + 20];
+        g.strokeStyle = LILAC; g.lineWidth = 3.5; g.beginPath(); for (let t = 0; t <= 14; t += 0.05) { const [x, y] = H(t); t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+        for (const t0 of [2.4, 7.0, 11.5]) {
+          const [x, y] = H(t0), [x2, y2] = H(t0 + 0.02), l = Math.hypot(x2 - x, y2 - y), tx = (x2 - x) / l, ty = (y2 - y) / l, s = Math.sign(Math.cos(t0 * 1.4)) || 1;
+          arrow(g, x, y, x + tx * 60, y + ty * 60, "#ff8f9a", 3.5, 12); arrow(g, x, y, x - ty * 46 * s, y + tx * 46 * s, MINT, 3.5, 12); arrow(g, x, y, x - 22, y - 44, SKY, 3.5, 12);
+          disc(g, x, y, 5, GOLD);
+        }
+        label(g, "T", 0, 120, "#ff8f9a", "italic 700 26px serif"); label(g, "N", 40, 120, MINT, "italic 700 26px serif"); label(g, "B", 80, 120, SKY, "italic 700 26px serif");
+      } },
+    { n: "케플러 제2법칙", f: "dA/dt = ½ ‖r × v‖ = 일정", d: "태양과 행성을 잇는 선분은 같은 시간에 같은 넓이를 쓸고 간다. 태양이 당기는 힘이 늘 태양 쪽을 향하는 중심력이라 각운동량이 보존되기 때문이다.",
+      a(g) {
+        const A = 165, e = 0.6, B = A * Math.sqrt(1 - e * e), cx = -10, S = [cx + A * e, 0], P = (E) => [cx + A * Math.cos(E), -B * Math.sin(E)];
+        const sec = (E0, E1, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(...S); for (let E = E0; E <= E1 + 1e-6; E += 0.02) g.lineTo(...P(E)); g.closePath(); g.fill(); };
+        sec(-0.55, 0.55, "rgba(139,232,176,.55)"); sec(2.995, 3.288, "rgba(143,208,255,.55)");
+        g.strokeStyle = "#eee8ff"; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, 0, A, B, 0, 0, Math.PI * 2); g.stroke();
+        glowOn(g, GOLD, 20); disc(g, ...S, 15, GOLD); glowOff(g); disc(g, cx - A * e, 0, 5, LILAC);
+        label(g, "같은 시간 → 같은 넓이", 0, 132, MINT, "700 22px sans-serif");
+      } },
+    { n: "케플러 제3법칙", f: "T² = (4π² / GM) · a³", d: "주기를 년, 긴반지름을 AU로 재면 수성부터 해왕성까지 T² / a³ 이 모두 1 이다. 로그 눈금에서는 여덟 행성이 기울기 3/2 인 한 직선 위에 놓인다.",
+      a(g) {
+        arrow(g, -220, 120, 220, 120, DIM, 2, 10); arrow(g, -200, 140, -200, -140, DIM, 2, 10);
+        const pts = [[0.387, 0.241], [0.723, 0.615], [1, 1], [1.524, 1.881], [5.203, 11.86], [9.54, 29.46], [19.19, 84.0], [30.07, 164.8]];
+        const X = (a) => -190 + (Math.log10(a) + 0.5) * 205, Yv = (T) => 110 - (Math.log10(T) + 0.7) * 92;
+        glowOn(g, GOLD, 8); mLine(g, [[X(0.33), Yv(0.33 ** 1.5)], [X(34), Yv(34 ** 1.5)]], GOLD, 2.5); glowOff(g);
+        pts.forEach(([a, T]) => disc(g, X(a), Yv(T), 7, SKY));
+        label(g, "log a", 196, 140, DIM, "italic 600 20px serif"); label(g, "log T", -160, -128, DIM, "italic 600 20px serif"); label(g, "기울기 3/2", 60, -20, GOLD, "700 22px sans-serif");
+      } },
   ],
   prob: [
     { n: "파스칼 삼각형과 이항분포", f: "P(X = k) = ₙCₖ p^{k} (1 − p)^{n−k}", d: "위의 두 수를 더해 아래 수를 만든다. n 번째 줄의 수는 골턴 보드에서 공이 각 칸에 이르는 길의 수이고, 전체로 나누면 그 칸에 떨어질 확률이 된다.",

@@ -470,6 +470,33 @@ const ART = {
     glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffd98a"; g.lineWidth = 2; for (const [x, y] of [[-112, 104], [-40, 112], [70, 108], [124, 84]]) { poly(g, [[0, cy - R], [x, y]]); g.stroke(); } disc(g, 0, cy - R, 6, "#ffd98a"); glowOff(g);
   },
   // ── 2026-12 추가: 해설 영상 방 ──
+  "tnb-frame-3d"(g) {
+    // 롤러코스터 레일 두 줄 + 한 점의 T·N·B
+    const cv = (t, o) => [-120 + t * 240, 30 - 62 * Math.sin(t * 5.2 - 0.6) * (0.55 + 0.45 * t) + o];
+    for (const o of [-9, 9]) { g.strokeStyle = o < 0 ? "#c8d2ff" : "#8e98d8"; g.lineWidth = 3; g.beginPath(); for (let t = 0; t <= 1.001; t += 0.01) { const [x, y] = cv(t, o); t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    g.strokeStyle = "rgba(200,210,255,.55)"; g.lineWidth = 2; for (let t = 0.02; t < 1; t += 0.05) { const [x1, y1] = cv(t, -9), [x2, y2] = cv(t, 9); poly(g, [[x1, y1], [x2, y2]]); g.stroke(); }
+    const t0 = 0.47, [px, py] = cv(t0, 0), [qx, qy] = cv(t0 + 0.01, 0), l = Math.hypot(qx - px, qy - py), tx = (qx - px) / l, ty = (qy - py) / l;
+    glowOn(g, "#ff5c6c", 10); arrow(g, px, py, px + tx * 78, py + ty * 78, "#ff5c6c", 5, 15); glowOff(g);
+    glowOn(g, "#3ee08f", 10); arrow(g, px, py, px - ty * 66, py + tx * 66, "#3ee08f", 5, 15); glowOff(g);
+    glowOn(g, "#4fa3ff", 10); arrow(g, px, py, px - 40, py - 46, "#4fa3ff", 5, 15); glowOff(g);
+    disc(g, px, py, 7, "#ffc94d");
+    label(g, "T", px + tx * 92, py + ty * 92, "#ff8f9a", "italic 700 30px serif"); label(g, "N", px - ty * 80, py + tx * 80, "#7cf0b4", "italic 700 30px serif"); label(g, "B", px - 50, py - 62, "#8cc4ff", "italic 700 30px serif");
+    label(g, "κ, τ", 92, 92, "#ffd98a", "italic 700 26px serif");
+  },
+  "kepler-laws-3d"(g) {
+    // 타원 궤도, 초점의 태양, 같은 시간 부채꼴 두 개
+    const a = 118, e = 0.6, b = a * Math.sqrt(1 - e * e), cx = -a * e + 18, sun = [cx + a * e, 0];
+    const pos = (E) => [cx + a * Math.cos(E), -b * Math.sin(E)];
+    const sec = (E0, E1, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(...sun); for (let E = E0; E <= E1 + 1e-6; E += 0.02) g.lineTo(...pos(E)); g.closePath(); g.fill(); };
+    sec(-0.55, 0.55, "rgba(62,224,143,.55)");
+    sec(2.995, 3.288, "rgba(79,163,255,.5)");   // 근일점 쪽과 같은 시간(평균 근점 이각 차 0.47)
+    g.strokeStyle = "#e6e0ff"; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, 0, a, b, 0, 0, TAU); g.stroke();
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(185,140,255,.7)"; g.lineWidth = 2; poly(g, [[cx - a, 0], [cx + a, 0]]); g.stroke(); g.setLineDash([]);
+    disc(g, cx - a * e, 0, 5, "#b98cff");
+    glowOn(g, "#ffb347", 22); disc(g, ...sun, 15, "#ffcf7a"); glowOff(g);
+    const pl = pos(1.6); disc(g, ...pl, 9, "#5fa8ff"); arrow(g, ...pl, pl[0] - 54, pl[1] + 6, "#4fa3ff", 3.5, 12);
+    label(g, "T² ∝ a³", 0, 96, "#ffd98a", "italic 700 26px serif");
+  },
   "fourier-series-video"(g) {
     g.fillStyle = "#0c0e18"; g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 3; g.beginPath(); g.roundRect(-128, -92, 256, 150, 10); g.fill(); g.stroke();
     g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 1.5; poly(g, [[-112, -17], [112, -17]]); g.stroke();
