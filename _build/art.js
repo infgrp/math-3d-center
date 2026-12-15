@@ -407,13 +407,22 @@ const ART = {
     disc(g, 0, 0, 4.5, "#ff8fb8");
   },
   "hanoi-soma-puzzles"(g) {
-    g.fillStyle = "#8a6a3c"; g.fillRect(-135, 84, 270, 14);
-    for (const x of [-88, 0, 88]) { g.fillStyle = "#c9a45c"; g.fillRect(x - 3.5, -70, 7, 156); }
-    const cols = ["#c9b0ff", "#8fd0ff", "#8be8b0", "#ffd98a", "#ff8fb8"];
-    const dsc = (x, lv, w, c) => { g.fillStyle = c; glowOn(g, c, 8); g.beginPath(); g.roundRect(x - w / 2, 84 - (lv + 1) * 21, w, 19, 8); g.fill(); glowOff(g); };
-    dsc(-88, 0, 82, cols[0]); dsc(-88, 1, 66, cols[1]); dsc(-88, 2, 50, cols[2]); dsc(88, 0, 34, cols[3]);
-    g.save(); g.translate(0, -104); dsc(0, -4.9, 20, cols[4]); g.restore();
-    g.setLineDash([5, 6]); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 2; g.beginPath(); g.moveTo(-88, -36); g.quadraticCurveTo(-60, -118, -16, -106); g.stroke(); g.setLineDash([]);
+    // 네 칸: 하노이 탑 · 회전 큐브 · 칠교판 · 15 퍼즐
+    g.fillStyle = "#8a6a3c"; g.fillRect(-122, -22, 104, 7);
+    for (const x of [-106, -70, -34]) { g.fillStyle = "#c9a45c"; g.fillRect(x - 2, -86, 4, 66); }
+    [["#c9b0ff", 34], ["#8fd0ff", 26], ["#8be8b0", 18]].forEach(([c, w], k) => { g.fillStyle = c; g.beginPath(); g.roundRect(-106 - w / 2, -31 - k * 10, w, 9, 4); g.fill(); });
+    g.fillStyle = "#ffd98a"; g.beginPath(); g.roundRect(-34 - 6, -31, 12, 9, 4); g.fill();
+    const iso = (u, v, f) => f === 0 ? [62 + (u - v) * 15, -62 + (u + v) * 8.5 - 26] : f === 1 ? [62 - 45 + u * 15, -62 + 25.5 - 26 + u * 8.5 + v * 17] : [62 + u * 15, -62 + 51 - 26 - u * 8.5 + v * 17];
+    const CC = [["#f4f4f4", "#ffd21e", "#f4f4f4"], ["#1fae5a", "#d8363a", "#1fae5a"], ["#d8363a", "#2a6cf0", "#ff8a1e"]];
+    for (let f = 0; f < 3; f++) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+      const P = f === 0 ? [iso(a, b, 0), iso(a + 1, b, 0), iso(a + 1, b + 1, 0), iso(a, b + 1, 0)] : [iso(a, b, f), iso(a + 1, b, f), iso(a + 1, b + 1, f), iso(a, b + 1, f)];
+      g.fillStyle = CC[f][(a + b * 2 + f) % 3]; g.strokeStyle = "#101116"; g.lineWidth = 2.2; poly(g, P); g.closePath(); g.fill(); g.stroke(); }
+    const tg = [["#ff8f8f", [[-118, 94], [-38, 94], [-78, 54]]], ["#8fd0ff", [[-118, 94], [-78, 54], [-118, 14]]], ["#ffd98a", [[-38, 14], [-78, 14], [-38, 54]]],
+      ["#8be8b0", [[-38, 94], [-38, 54], [-58, 74]]], ["#ff9f7a", [[-78, 54], [-58, 74], [-38, 54], [-58, 34]]], ["#c9b0ff", [[-78, 54], [-58, 34], [-98, 34]]], ["#e8ecff", [[-98, 34], [-58, 34], [-78, 14], [-118, 14]]]];
+    for (const [c, P] of tg) { g.fillStyle = c; g.strokeStyle = "#0b0c13"; g.lineWidth = 2; poly(g, P); g.closePath(); g.fill(); g.stroke(); }
+    const nums = [1, 2, 3, 4, 5, 6, 7, 8, 0];
+    nums.forEach((v, k) => { if (!v) return; const x = 22 + (k % 3) * 28, y = 14 + Math.floor(k / 3) * 28; g.fillStyle = ["#ffd98a", "#8be8b0", "#8fd0ff"][Math.floor(k / 3)]; g.beginPath(); g.roundRect(x, y, 25, 25, 4); g.fill(); label(g, String(v), x + 12.5, y + 13.5, "#17140a", "800 16px sans-serif"); });
+    label(g, "퍼즐 8가지", 0, 138, "#a9c4e8", "600 18px sans-serif");
   },
   // ── 2026-12 추가 (넷째 묶음) ──
   "monty-hall-birthday"(g) {
