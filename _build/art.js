@@ -506,6 +506,22 @@ const ART = {
     const pl = pos(1.6); disc(g, ...pl, 9, "#5fa8ff"); arrow(g, ...pl, pl[0] - 54, pl[1] + 6, "#4fa3ff", 3.5, 12);
     label(g, "T² ∝ a³", 0, 96, "#ffd98a", "italic 700 26px serif");
   },
+  "curl-divergence-3d"(g) {
+    // 왼쪽: 한 점에서 퍼져 나가는 주황 화살표(∇·F) / 오른쪽: 소용돌이 속 보라 물레방아와 회전 벡터(∇×F)
+    const sx = -62, sy = -18;
+    glowOn(g, "#ff7a45", 10);
+    for (let k = 0; k < 10; k++) { const a = (k * TAU) / 10 + 0.2, r0 = 12, r1 = 40 + 12 * (k % 2); arrow(g, sx + r0 * Math.cos(a), sy + r0 * Math.sin(a), sx + r1 * Math.cos(a), sy + r1 * Math.sin(a), "#ff9a6b", 3, 10); }
+    glowOff(g); disc(g, sx, sy, 6, "#ffc94d");
+    const vx = 62, vy = -10;
+    g.strokeStyle = "rgba(127,227,255,.55)"; g.lineWidth = 2;
+    for (const r of [26, 40, 54]) { g.beginPath(); g.arc(vx, vy, r, 0.3, 0.3 + TAU * 0.82); g.stroke(); const e = 0.3 + TAU * 0.82; arrow(g, vx + r * Math.cos(e - 0.15), vy + r * Math.sin(e - 0.15), vx + r * Math.cos(e), vy + r * Math.sin(e), "rgba(127,227,255,.8)", 2, 8); }
+    glowOn(g, "#b98cff", 12); g.fillStyle = "rgba(185,140,255,.85)";
+    for (let k = 0; k < 6; k++) { g.save(); g.translate(vx, vy); g.rotate((k * TAU) / 6 + 0.3); g.fillRect(4, -3.5, 20, 7); g.restore(); }
+    glowOff(g); disc(g, vx, vy, 5, "#ffe7a8");
+    glowOn(g, "#c9a2ff", 10); arrow(g, vx, vy, vx + 6, vy - 70, "#d7b8ff", 4, 13); glowOff(g);
+    label(g, "∇·F", sx, 72, "#ffb08a", "italic 700 30px serif");
+    label(g, "∇×F", vx, 72, "#d7b8ff", "italic 700 30px serif");
+  },
   "epicycle-portrait-3d"(g) {
     // 원 사슬의 끝이 인물(머리·안경·어깨) 선화를 그려 가는 모습
     glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffe2a8"; g.lineWidth = 3.2;

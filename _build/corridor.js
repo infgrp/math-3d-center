@@ -290,6 +290,26 @@ const FACTS = {
         pts.forEach(([a, T]) => disc(g, X(a), Yv(T), 7, SKY));
         label(g, "log a", 196, 140, DIM, "italic 600 20px serif"); label(g, "log T", -160, -128, DIM, "italic 600 20px serif"); label(g, "기울기 3/2", 60, -20, GOLD, "700 22px sans-serif");
       } },
+    { n: "발산 정리", f: "∯ F·n dS = ∭ ∇·F dV", d: "겉면으로 나가는 전체 양은 안쪽 작은 상자들의 발산을 모두 더한 것과 같다. 이웃한 상자끼리 맞닿은 면에서는 나가는 양과 들어오는 양이 지워진다.",
+      a(g) {
+        g.strokeStyle = DIM; g.lineWidth = 2;
+        for (let i = -2; i <= 2; i++) { mLine(g, [[i * 50, -100], [i * 50, 100]], "rgba(200,210,255,.25)", 1.5); mLine(g, [[-100, i * 50], [100, i * 50]], "rgba(200,210,255,.25)", 1.5); }
+        glowOn(g, SKY, 10); g.strokeStyle = SKY; g.lineWidth = 3.5; g.beginPath(); g.rect(-100, -100, 200, 200); g.stroke(); glowOff(g);
+        for (let i = -1; i <= 1; i += 2) for (let k = -1; k <= 1; k += 2) { const x = i * 25, y = k * 25; arrow(g, x - 10, y, x + 10, y, "rgba(255,154,107,.7)", 2, 7); arrow(g, x + 10, y + 8, x - 10, y + 8, "rgba(255,154,107,.4)", 2, 7); }
+        glowOn(g, "#ff9a6b", 10);
+        for (let t = -75; t <= 75; t += 50) { arrow(g, 100, t, 150, t, "#ff9a6b", 3, 11); arrow(g, -100, t, -150, t, "#ff9a6b", 3, 11); arrow(g, t, -100, t, -150, "#ff9a6b", 3, 11); arrow(g, t, 100, t, 150, "#ff9a6b", 3, 11); }
+        glowOff(g);
+        label(g, "∇·F", 0, 4, GOLD, "italic 700 30px serif");
+      } },
+    { n: "스토크스 정리", f: "∮ F·dr = ∬ (∇×F)·n dS", d: "테두리를 따라 도는 양은 곡면 위 작은 고리들의 순환을 모두 더한 것과 같다. 이웃한 고리의 맞닿은 변은 서로 반대로 돌아 지워진다.",
+      a(g) {
+        const cell = (x, y, s, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(x, y, s, -2.4, 2.4); g.stroke(); const a = 2.4; arrow(g, x + s * Math.cos(a - 0.3), y + s * Math.sin(a - 0.3), x + s * Math.cos(a), y + s * Math.sin(a), col, 2, 7); };
+        for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) cell(i * 62, k * 52, 20, "rgba(185,140,255,.7)");
+        glowOn(g, MINT, 12); g.strokeStyle = MINT; g.lineWidth = 3.5; g.beginPath(); g.ellipse(0, 0, 118, 96, 0, 0, TAU); g.stroke(); glowOff(g);
+        arrow(g, 118 * Math.cos(-0.5), 96 * Math.sin(-0.5), 118 * Math.cos(-0.25), 96 * Math.sin(-0.25), MINT, 3.5, 13);
+        glowOn(g, "#c9a2ff", 10); arrow(g, 150, 60, 150, -40, "#d7b8ff", 4, 13); glowOff(g);
+        label(g, "∇×F", 150, 82, "#d7b8ff", "italic 700 26px serif"); label(g, "∂S", -132, -96, MINT, "italic 700 26px serif");
+      } },
   ],
   prob: [
     { n: "파스칼 삼각형과 이항분포", f: "P(X = k) = ₙCₖ p^{k} (1 − p)^{n−k}", d: "위의 두 수를 더해 아래 수를 만든다. n 번째 줄의 수는 골턴 보드에서 공이 각 칸에 이르는 길의 수이고, 전체로 나누면 그 칸에 떨어질 확률이 된다.",
