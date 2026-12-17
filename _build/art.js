@@ -406,6 +406,14 @@ const ART = {
     }
     disc(g, 0, 0, 4.5, "#ff8fb8");
   },
+  "illusion-room-3d"(g) {
+    // 펜로즈 삼각형 (막대 셋을 (1,1,1) 방향으로 눌러 그린다) + 두 얼굴의 글자
+    const n = 5, pr = (x, y, z) => [(x - z) * 17 - 61, (x + z) * 9.8 - y * 19.6 + 12], face = (c, P) => { g.fillStyle = c; g.strokeStyle = "#0b0c13"; g.lineWidth = 1.5; poly(g, P.map((p) => pr(...p))); g.closePath(); g.fill(); g.stroke(); };
+    const bar = ([a, b, c], [d, e, f]) => { face("#ffe0a3", [[a, e, c], [d, e, c], [d, e, f], [a, e, f]]); face("#ff6fae", [[d, b, c], [d, e, c], [d, e, f], [d, b, f]]); face("#5a9bff", [[a, b, f], [d, b, f], [d, e, f], [a, e, f]]); };
+    bar([n, n, 1], [n + 1, n + 1, n]); bar([n, 1, 0], [n + 1, n + 1, 1]); bar([0, 0, 0], [n + 1, 1, 1]);
+    glowOn(g, "#ffc94a", 12); label(g, "I LOVE YOU", 0, 92, "#ffd36a", "900 32px sans-serif"); glowOff(g);
+    glowOn(g, "#ff70b0", 12); label(g, "FOREVER♥", 0, 126, "#ff8fc0", "900 32px sans-serif"); glowOff(g);
+  },
   "hanoi-soma-puzzles"(g) {
     // 네 칸: 하노이 탑 · 회전 큐브 · 칠교판 · 15 퍼즐
     g.fillStyle = "#8a6a3c"; g.fillRect(-122, -22, 104, 7);

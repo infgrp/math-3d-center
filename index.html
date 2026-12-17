@@ -269,6 +269,8 @@ const P = [
     d: "줄 쳐진 마루에 바늘을 수만 개 던져 줄에 걸친 비율을 잽니다. 그 비율에서 원주율 π 가 나옵니다. 던질수록 어림값이 π 에 다가가는 모습을 그래프로 봅니다." },
   { c: "art", i: "🌀", n: "소수 나선", l: T, u: G("prime-spiral-3d"), isNew: true,
     d: "수를 나선으로 감아 놓고 소수만 남기면 뜻밖의 줄무늬가 나타납니다. 울람 나선, 색스 나선, 원기둥에 감기를 오가며 쌍둥이 소수와 오일러의 이차식을 가려냅니다." },
+  { c: "art", i: "🔺", n: "3D 착시의 방", l: T, u: G("illusion-room-3d"), isNew: true,
+    d: "한쪽에서는 I LOVE YOU, 다른 쪽에서는 FOREVER. 거울 속에서 뒤집히는 화살표, 펜로즈 삼각형, 끝없는 계단, 에임스의 방까지 보는 방향에 따라 달라지는 착시 여덟 가지와 그 원리입니다." },
   { c: "art", i: "🧩", n: "수학 퍼즐 방", l: T, u: G("hanoi-soma-puzzles"), isNew: true,
     d: "하노이 탑 · 소마 큐브 · 칠교판 · 15 퍼즐 · 펜토미노 · 라이트 아웃 · 여덟 퀸 · 회전 큐브를 골라 마우스로 직접 맞춥니다. 막히면 도와주기가 풀이를 찾아 한 수씩 보여 주고, 퍼즐마다 숨은 수학(2ⁿ − 1, 홀짝, 2를 법으로 하는 방정식, 군)을 설명합니다." },
   { c: "prob", i: "🚪", n: "몬티 홀과 생일 문제", l: T, u: G("monty-hall-birthday"), isNew: true,
@@ -1769,6 +1771,14 @@ const ART = {
       x += dx; y += dy; if (++done === run) { done = 0; [dx, dy] = [-dy, dx]; if (++turns % 2 === 0) run++; }
     }
     disc(g, 0, 0, 4.5, "#ff8fb8");
+  },
+  "illusion-room-3d"(g) {
+    // 펜로즈 삼각형 (막대 셋을 (1,1,1) 방향으로 눌러 그린다) + 두 얼굴의 글자
+    const n = 5, pr = (x, y, z) => [(x - z) * 17 - 61, (x + z) * 9.8 - y * 19.6 + 12], face = (c, P) => { g.fillStyle = c; g.strokeStyle = "#0b0c13"; g.lineWidth = 1.5; poly(g, P.map((p) => pr(...p))); g.closePath(); g.fill(); g.stroke(); };
+    const bar = ([a, b, c], [d, e, f]) => { face("#ffe0a3", [[a, e, c], [d, e, c], [d, e, f], [a, e, f]]); face("#ff6fae", [[d, b, c], [d, e, c], [d, e, f], [d, b, f]]); face("#5a9bff", [[a, b, f], [d, b, f], [d, e, f], [a, e, f]]); };
+    bar([n, n, 1], [n + 1, n + 1, n]); bar([n, 1, 0], [n + 1, n + 1, 1]); bar([0, 0, 0], [n + 1, 1, 1]);
+    glowOn(g, "#ffc94a", 12); label(g, "I LOVE YOU", 0, 92, "#ffd36a", "900 32px sans-serif"); glowOff(g);
+    glowOn(g, "#ff70b0", 12); label(g, "FOREVER♥", 0, 126, "#ff8fc0", "900 32px sans-serif"); glowOff(g);
   },
   "hanoi-soma-puzzles"(g) {
     // 네 칸: 하노이 탑 · 회전 큐브 · 칠교판 · 15 퍼즐
