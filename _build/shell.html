@@ -158,6 +158,13 @@ body.intro #brand, body.intro #tools, body.intro #zones, body.intro #hint, body.
 <div id="load"></div>
 <div id="nogl"></div>
 
+<!-- 전시 목록과 글자판 그리는 법: 페이지와 그림 일꾼(Web Worker)이 같은 글을 쓴다(paint.js 머리말) -->
+<script id="paintSrc">
+//@include cats.js
+//@include paint.js
+//@include art.js
+//@include facts.js
+</script>
 <script type="module">
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
@@ -169,9 +176,7 @@ import { Reflector } from "three/addons/objects/Reflector.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-// ───────────────────────── 전시 목록 ─────────────────────────
-//@include cats.js
-const catOf = (id) => CATS.find((c) => c.id === id);
+// 전시 목록(CATS · P · catOf)과 글자판 그리는 법(PAINT)은 위의 paintSrc 스크립트에 있다.
 
 // ───────────────────────── 목록(접근성 · WebGL 없을 때) ─────────────────────────
 const listBody = document.getElementById("listBody");
@@ -200,27 +205,69 @@ function noWebGL() {
   toggleList(true); document.getElementById("listX").style.display = "none";
 }
 
-// ───────────────────────── 글씨 그림판 ─────────────────────────
-const EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji"';
-function canvasTex(w, h, draw) {
+// ───────────────────────── 글자판 그림 ─────────────────────────
+// 그리는 법(PAINT)은 paintSrc 스크립트(paint.js)에 있다. 시작할 때(덮개 뒤에서) 쓰는 판은 여기서 바로 그리고,
+// 걸으면서 새로 보이는 판은 그림 일꾼(Web Worker)이 그린다(한 장에 5~30 ms 걸리는 그리기로 화면이 멈칫하지 않게).
+function canvasTex(w, h, draw) {   // 글자 없는 그림(천장 · 유리 너머 낮빛 등)
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   draw(cv.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 }
-function wrapText(ctx, text, maxW) {
-  const words = text.split(" "), lines = []; let cur = "";
-  for (const w of words) {
-    const tryL = cur ? cur + " " + w : w;
-    if (ctx.measureText(tryL).width > maxW && cur) { lines.push(cur); cur = w; } else cur = tryL;
+const FONT_FIX = new Set();   // 글꼴 조각을 받는 대로 다시 그릴 판들
+function paintTex(name, w, h, a = {}) {   // 그 자리에서 그린다. 덜 받은 글꼴 조각이 있었으면 받은 뒤 같은 캔버스에 다시 그린다
+  const cv = paintCanvas(name, w, h, a), t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const gaps = fontGaps(document.fonts, cv.fontUse);
+  if (gaps.length) {
+    const p = loadFonts(document.fonts, gaps).then(() => { paintCanvas(name, w, h, a, false, cv); t.needsUpdate = true; }).finally(() => FONT_FIX.delete(p));
+    FONT_FIX.add(p);
   }
-  if (cur) lines.push(cur);
-  return lines;
+  return t;
 }
-function rrect(ctx, x, y, w, h, r) {
-  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+const fontsFixed = () => Promise.all([...FONT_FIX]);
+function jobTex(img) {   // 그림 일꾼이 준 그림(위아래를 뒤집어 그린 ImageBitmap) 또는 페이지에서 그린 캔버스
+  const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true;
+  if (typeof ImageBitmap !== "undefined" && img instanceof ImageBitmap) t.flipY = false;
+  return t;
 }
+function freeTex(t) { if (!t) return; t.dispose(); if (t.image && t.image.close) t.image.close(); }
+// 그림 일꾼: paintSrc 스크립트의 글을 그대로 일꾼으로 띄운다. 쓸 수 없는 브라우저(또는 ?nowk)에서는 페이지에서 그린다.
+const PJ = (() => {
+  const pend = new Map(); let wk = null, ok = false, seq = 0;
+  const ready = new Promise((res) => {
+    if (location.search.includes("nowk") || typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return res(false);
+    try { wk = new Worker(URL.createObjectURL(new Blob([document.getElementById("paintSrc").textContent], { type: "text/javascript" }))); }
+    catch (e) { return res(false); }
+    const to = setTimeout(() => res(false), 6000);
+    wk.onmessage = (e) => {
+      const d = e.data;
+      if ("ready" in d) { clearTimeout(to); res(!!d.ready); return; }
+      const p = pend.get(d.id); if (!p) { if (d.bmp) d.bmp.close(); return; }
+      pend.delete(d.id); clearTimeout(p.to); d.bmp ? p.res(d.bmp) : p.rej(new Error(d.err));
+    };
+    wk.onerror = (e) => {   // 일꾼이 죽으면 그 뒤로는 페이지에서 그린다
+      if (e && e.preventDefault) e.preventDefault();
+      clearTimeout(to); ok = false; res(false);
+      for (const p of pend.values()) { clearTimeout(p.to); p.rej(new Error("worker")); }
+      pend.clear();
+    };
+    const css = document.querySelector('link[href*="fonts.googleapis.com/css"]');
+    wk.postMessage({ init: 1, css: css ? css.href : "", gpu: location.search.includes("wkgpu") });   // ?wkgpu: 일꾼도 그래픽 칩으로 그린다(비교용)
+  }).then((v) => (ok = v));
+  async function job(name, w, h, a = {}) {
+    await ready;
+    if (ok) return new Promise((res, rej) => {
+      const id = ++seq, to = setTimeout(() => { pend.delete(id); rej(new Error("timeout")); }, 20000);
+      pend.set(id, { res, rej, to }); wk.postMessage({ id, name, w, h, a });
+    });
+    let cv = paintCanvas(name, w, h, a);
+    const gaps = fontGaps(document.fonts, cv.fontUse);
+    if (gaps.length) { await loadFonts(document.fonts, gaps); cv = paintCanvas(name, w, h, a, false, cv); }
+    return cv;
+  }
+  return { job, ready, get fast() { return ok; } };
+})();
 const glow = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 const basic = (c) => new THREE.MeshBasicMaterial({ color: c });
 
@@ -249,49 +296,6 @@ const LEN = Z_START - Z_END + 2, ZMID = (Z_START + Z_END) / 2;
 
 //@include hall.js
 //@include corridor.js
-// ───────────────────────── 문 그림(실험실마다 개념 그림) ─────────────────────────
-// 원점(0,0) 중심, 반지름 약 135 안에 그린다. 주소의 저장소 이름으로 고른다.
-const TAU = Math.PI * 2, INK = "#e9edff";
-const slugOf = (p) => { const m = p.u.match(/github\.io\/([^/]+)/) || p.u.match(/\/\/([^.]+)\./); return m ? m[1] : ""; };
-function aRng(s) { return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const gauss = (r) => (r() + r() + r() - 1.5) / 0.87;
-const glowOn = (g, c, b) => { g.shadowColor = c; g.shadowBlur = b; };
-const glowOff = (g) => { g.shadowBlur = 0; };
-function disc(g, x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
-function ball(g, x, y, r, col) {
-  const gr = g.createRadialGradient(x - r * 0.38, y - r * 0.38, r * 0.08, x, y, r);
-  gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.32, col); gr.addColorStop(0.85, col); gr.addColorStop(1, "rgba(10,12,30,.9)");
-  disc(g, x, y, r, gr);
-}
-function poly(g, pts, close = false) { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (close) g.closePath(); }
-function arrow(g, x1, y1, x2, y2, col, lw = 4, hd = 12) {
-  const a = Math.atan2(y2 - y1, x2 - x1);
-  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw; g.lineCap = "round";
-  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(a) * hd * 0.7, y2 - Math.sin(a) * hd * 0.7); g.stroke();
-  poly(g, [[x2, y2], [x2 - Math.cos(a - 0.45) * hd, y2 - Math.sin(a - 0.45) * hd], [x2 - Math.cos(a + 0.45) * hd, y2 - Math.sin(a + 0.45) * hd]], true); g.fill();
-}
-function label(g, s, x, y, col = INK, f = "italic 600 26px 'Times New Roman', serif") {
-  g.fillStyle = col; g.font = f; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, x, y);
-}
-function sparkle(g, x, y, r, col) {
-  glowOn(g, col, 18); g.strokeStyle = "#fff"; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke();
-  disc(g, x, y, r * 0.28, "#fff"); glowOff(g);
-}
-function blob(g, cx, cy, rf, n = 160) {
-  g.beginPath();
-  for (let i = 0; i <= n; i++) { const t = (i / n) * TAU, r = rf(t); const x = cx + r * Math.cos(t), y = cy + r * Math.sin(t); i ? g.lineTo(x, y) : g.moveTo(x, y); }
-  g.closePath();
-}
-
-//@include art.js
-function drawArt(g, p) {
-  const f = ART[slugOf(p)];
-  if (!f) return false;
-  g.save(); g.lineJoin = "round"; f(g); g.restore();
-  return true;
-}
-
 // ───────────────────────── 이동 · 시선 ─────────────────────────
 let yaw = 0, pitch = -0.02;
 camera.position.set(0, EYE, Z_START - 0.5);
@@ -337,6 +341,7 @@ async function enterRoom(k) {
   if (mode !== "walk") return;
   const d = doors[k]; if (!d) return;
   setMode("auto"); curDoor = d; hideTip(); toggleList(false);
+  orderScreen(k);   // 문 앞까지 걷는 동안 그림 일꾼이 방 화면을 그린다
   try {
     const faceYaw = d.side > 0 ? -Math.PI / 2 : Math.PI / 2;
     const front = new THREE.Vector3(d.side * (W / 2 - 1.75), EYE, d.z);
@@ -556,12 +561,6 @@ addEventListener("resize", resizeHall);
 (async () => {
   // 그래픽 드라이버는 셰이더를 그리는 일과 같은 줄에서 만든다. 그동안은 화면이 멈추므로, 셰이더는 모두 첫 화면 전에(글꼴을 받는 동안) 만든다
   const primed = Promise.all([intro ? compileFor(intro.group) : null, primeHall()]).catch((e) => console.warn("prime", e));
-  try {
-    await Promise.race([
-      Promise.all(['700 40px "Noto Sans KR"', '400 40px "Noto Sans KR"', '900 40px "Noto Sans KR"', '500 40px "Noto Sans KR"', '700 40px "Gowun Batang"'].map((f) => document.fonts.load(f, "가나다라"))),
-      new Promise((r) => setTimeout(r, 3500)),
-    ]);
-  } catch (e) { /* 글꼴이 없어도 계속 */ }
   arches.forEach((a) => addArch(a.cat, a.z));
   slots.forEach(addDoor);
   addMathDeco();
@@ -570,8 +569,9 @@ addEventListener("resize", resizeHall);
   setMode("walk");
   if (intro) intro.start();
   { const cm = new URLSearchParams(location.search).get("cam"); if (cm) { const v = cm.split(",").map(Number); camera.position.x = v[0]; camera.position.z = v[1]; yaw = (v[2] || 0) * Math.PI / 180; } }
-  updateLazy(true);           // 가까운 액자 · 명판 그림은 셰이더가 만들어지는 동안 그려 둔다(첫 화면 중에 그리면 멈칫한다)
+  const painted = Promise.all([fontsFixed(), warmPaint(6000)]);   // 글꼴 조각을 받아 글자판을 다시 그리고, 입구 쪽 액자 · 명판 그림을 받아 둔다(셰이더를 만드는 동안)
   await primed;
+  await painted;
   await warmHall();           // 견본으로 못 만든 셰이더가 있으면 마저 만든다
   warmDraw();                 // 덮개 뒤에서 모든 셰이더로 한 번 그린다
   frame();

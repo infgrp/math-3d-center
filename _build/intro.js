@@ -179,7 +179,7 @@ const intro = (() => {
     start() {
       G.traverse((o) => o.layers.set(1));
       mode = "intro"; on = true; T = 0; backWall.visible = false; hallRoot.visible = false; try { sessionStorage.setItem("mc.intro", "1"); } catch (e) { /* 무시 */ }
-      const tex = canvasTex(1600, 150, (g, w, h) => { g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(62, 500); g.fillStyle = "#e9ecff"; g.fillText("복도를 걸으며 문을 열면, 수학이 펼쳐집니다", w / 2, h / 2); });
+      const tex = paintTex("subtitle", 1600, 150);
       sub.material.map = tex;
       skipBtn = document.createElement("button"); skipBtn.id = "introSkip"; skipBtn.className = "glass"; skipBtn.textContent = "건너뛰기 ▸"; skipBtn.onclick = finish; document.body.appendChild(skipBtn);
       addEventListener("keydown", onKey, true);

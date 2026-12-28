@@ -11,9 +11,14 @@ const LOW = Q.has("lq") || (!Q.has("hq") && matchMedia("(pointer: coarse)").matc
 const gl = renderer.getContext();
 const GPU_NAME = (() => { try { const e = gl.getExtension("WEBGL_debug_renderer_info"); return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ""; } catch (e) { return ""; } })();
 const WEAK = !Q.has("hq") && /Intel|Mali|Adreno|PowerVR|SwiftShader|llvmpipe|Basic Render/i.test(GPU_NAME) && !/Intel.*Arc/i.test(GPU_NAME);   // 내장 그래픽
-// 고해상도 화면(배율 2 등)에서는 화소를 다 그리지 않고 조금 작게 그려 늘린다. 내장 그래픽이면 배율 1 로 그린다.
+// 고해상도 화면(배율 2 등)에서는 장면을 다 그리지 않고 조금 작게(DPR) 그려 늘린다. 내장 그래픽이면 배율 1 로 그린다.
+// 그 대신 글자가 있는 판(액자 · 명판 · 표지)은 화면 화소 그대로(DPR_OUT) 한 번 더 그린다(아래 '글자판 덧그리기').
+// 배율 1 화면에서도 덧그린다: 가까이 간 판은 큰 그림으로 덧그려야 글자가 또렷하다.
 let DPR = Q.has("dpr") ? +Q.get("dpr") : Math.min(devicePixelRatio || 1, LOW || WEAK ? 1 : 1.25);
-renderer.setPixelRatio(DPR);
+const DPR_OUT = Q.has("dprout") ? +Q.get("dprout") : Math.min(devicePixelRatio || 1, 2);
+let OVL_ON = !Q.has("noovl") && DPR_OUT >= DPR;
+const outDPR = () => (OVL_ON ? Math.max(DPR, DPR_OUT) : DPR);
+renderer.setPixelRatio(outDPR());
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.AgXToneMapping;
 renderer.toneMappingExposure = +Q.get("exp") || 1.0;
@@ -90,16 +95,44 @@ bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragm
   "vec4 texel = texture2D( tDiffuse, vUv );\n#if __VERSION__ >= 300\nif (any(equal(floatBitsToUint(texel) & 0x7f800000u, uvec4(0x7f800000u)))) texel = vec4(0.0);\n#endif\ntexel = clamp(texel, 0.0, 1000.0);");
 bloom.enabled = !Q.has("nobloom");
 composer.addPass(bloom);
-const output = new OutputPass();   // 톤 매핑 · sRGB 에 비네트와 필름 입자를 덧붙인다
-output.uniforms.uTime = { value: 0 };
+// 필름 입자: 화소마다 다른 옅은 무늬(WebGL2 는 정수 해시, 아니면 sin 해시)
+const GRAIN_GLSL = `
+#if __VERSION__ >= 300
+float filmGrain(vec2 fc, float t) {
+  uvec2 p = uvec2(fc); uint h = p.x * 1973u + p.y * 9277u + uint(t * 60.0) * 26699u;
+  h = (h ^ (h >> 15)) * 0x2c1b3c6du; h = (h ^ (h >> 12)) * 0x297a2d39u; h ^= h >> 15;
+  return float(h) * (1.0 / 4294967296.0) - 0.5;
+}
+#else
+float filmGrain(vec2 fc, float t) { return fract(sin(dot(fc * 0.0731 + fract(t * 7.3) * 113.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5; }
+#endif
+`;
+const output = new OutputPass();   // 톤 매핑 · sRGB 에 비네트(와 화면 크기로 늘리지 않을 때는 필름 입자)를 덧붙인다
+output.uniforms.uTime = { value: 0 }; output.uniforms.uGrainA = { value: 0.018 };
 output.material.fragmentShader = output.material.fragmentShader
-  .replace("uniform sampler2D tDiffuse;", "uniform sampler2D tDiffuse; uniform float uTime;\nfloat filmHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }")
+  .replace("uniform sampler2D tDiffuse;", "uniform sampler2D tDiffuse; uniform float uTime, uGrainA;\n" + GRAIN_GLSL)
   .replace(/}\s*$/, `
   vec2 vd = vUv - 0.5;
   gl_FragColor.rgb *= 1.0 - 0.24 * smoothstep(0.18, 0.75, dot(vd, vd) * 2.0);
-  gl_FragColor.rgb += (filmHash(vUv * 917.0 + fract(uTime * 7.3) * 113.0) - 0.5) * 0.018;
+  gl_FragColor.rgb += filmGrain(gl_FragCoord.xy, uTime) * uGrainA;
 }`);
+{ const or = output.render.bind(output); output.render = (r, w, rb, dt, mk) => { OVU.tHDR.value = rb.texture; or(r, w, rb, dt, mk); }; }   // 톤을 입히기 전 장면(글자판 덧그리기에 쓴다)
 composer.addPass(output);
+// 화면 크기로 늘리기: 톤까지 입힌 작은 그림을 화면 화소로 늘리고, 필름 입자는 화면 화소마다 얹는다(무거운 톤 계산은 작은 그림에서 끝낸다)
+class BlitPass extends Pass {
+  constructor() {
+    super(); this.needsSwap = false;
+    this.quad = new FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: null }, uTime: output.uniforms.uTime },
+      vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform sampler2D tDiffuse; uniform float uTime; varying vec2 vUv;\n" + GRAIN_GLSL +
+        "void main() { gl_FragColor = texture2D(tDiffuse, vUv); gl_FragColor.rgb += filmGrain(gl_FragCoord.xy, uTime) * 0.018; }",
+      depthTest: false, depthWrite: false, toneMapped: false }));
+  }
+  render(r, writeBuffer, readBuffer) { this.quad.material.uniforms.tDiffuse.value = readBuffer.texture; r.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.quad.render(r); }
+}
+const blit = new BlitPass();
+composer.addPass(blit);
 
 // ───────────────────────── 빛 ─────────────────────────
 // 천장 평판 조명(600 mm, 가운데 줄에 1.8 m 마다)은 셰이더 안에서 계산한다. 조명이 규칙적으로 놓였으므로 화소마다 가까운 몇 개만
@@ -115,6 +148,166 @@ const ROOM = lampSet(new THREE.Vector3(0, H - 0.013, 0), new THREE.Vector3(3.4, 
 const hemi = new THREE.HemisphereLight(0xfff4e6, 0xd9cfc2, +Q.get("amb") || 1.2);   // 벽 · 천장 · 바닥에서 되비친 빛
 scene.add(hemi);
 const hallRoot = new THREE.Group(); scene.add(hallRoot);   // 복도 전체(첫 화면에서 막이 걷히기 전에는 감춘다)
+
+// ───────────────────────── 글자판 덧그리기(화면 화소 그대로) ─────────────────────────
+// 장면은 DPR 로 작게 그려 늘리므로 글자가 흐려진다. 글자가 있는 판만 화면 화소(DPR_OUT)로 한 번 더 그린다.
+// 빛은 다시 계산하지 않는다: 작게 그린 장면의 그 자리 밝기(조명 · 반사 · 그늘 · 번짐이 다 들어 있다)에,
+// 작은 그림에서는 뭉개진 잔무늬(선명한 그림 − 작게 그릴 때 읽힌 흐린 그림)에 빛의 세기를 곱해 더한다.
+// 그래서 평균 밝기는 그대로이고 판 둘레에 경계가 보이지 않는다. 금속판은 반사가 그림 색에 곱해지므로 비율을 곱한다.
+// 다른 물체에 가린 곳은 장면의 깊이와 견주어 그리지 않는다.
+const OVL = new THREE.Scene(); OVL.matrixWorldAutoUpdate = false;
+const OVL_ITEMS = [];   // {src, m, mat, c(중심), hiTex(큰 그림), hs(큰 그림 칸)}
+const OVU = {
+  tHDR: { value: null }, tDepth: { value: scenePass.rt.depthTexture }, uInvRes: { value: new THREE.Vector2(1, 1) }, uHdrSize: { value: new THREE.Vector2(1, 1) }, uScale: { value: 1 },
+  uNear: { value: camera.near }, uFar: { value: camera.far }, uTime: output.uniforms.uTime, uFog: { value: scene.fog.density },
+  uSky: { value: hemi.color.clone().multiplyScalar(hemi.intensity) }, uGround: { value: hemi.groundColor.clone().multiplyScalar(hemi.intensity) },
+  uThr: { value: +Q.get("ovlthr") || 0.012 },
+};
+const ENV_AMB = Q.has("amb2") ? new THREE.Color().setScalar(+Q.get("amb2")) : new THREE.Color(0.325, 0.269, 0.222);   // 반사 지도에서 오는 고른 빛(벽 쪽 면 기준, 실측으로 맞춘 값)
+const OVL_VS = `#include <common>
+attribute vec2 uvHi;
+uniform vec3 hallO, hallS, hallC; uniform vec2 hallH; uniform float hallN; uniform int hallND;
+uniform vec3 uSky, uGround, uAmb, uEmis, uBasic; uniform float uMode;
+varying vec2 vUvLo, vUvHi; varying vec3 vL; varying float vViewZ;
+void main() {
+  vUvLo = uv; vUvHi = uvHi;
+  vec4 wp = modelMatrix * vec4(position, 1.0), mv = viewMatrix * wp;
+  vViewZ = mv.z; gl_Position = projectionMatrix * mv;
+  vec3 n = normalize(mat3(modelMatrix) * normal), hp = wp.xyz;
+  float dsum = 0.0;
+  if (uMode < 1.5 && hp.y < hallO.y) {   // 천장 조명(복도 셰이더와 같은 식)
+    float k0 = floor(dot(hp - hallO, hallS) / dot(hallS, hallS) + 0.5), soft = hallH.x * hallH.y;
+    for (int i = -hallND; i <= hallND; i++) {
+      float k = k0 + float(i);
+      if (k < 0.0 || k > hallN - 1.0) continue;
+      vec3 l = hallO + k * hallS - hp; float d2 = dot(l, l); l *= inversesqrt(d2);
+      dsum += max(dot(n, l), 0.0) * max(l.y, 0.0) / (d2 + soft);
+    }
+  }
+  vL = uMode > 1.5 ? uBasic : hallC * (4.0 * hallH.x * hallH.y / PI) * dsum + mix(uGround, uSky, 0.5 + 0.5 * n.y) * RECIPROCAL_PI + uAmb + uEmis;
+}`;
+const OVL_FS = `#include <common>
+#include <packing>
+#include <tonemapping_pars_fragment>
+uniform sampler2D tHDR, tDepth, loMap, hiMap;
+uniform vec2 uInvRes, uHdrSize; uniform float uScale, uNear, uFar, uTime, uMode, uFog, uHasHi, uThr;
+varying vec2 vUvLo, vUvHi; varying vec3 vL; varying float vViewZ;
+${GRAIN_GLSL}
+void main() {
+  // 미분은 버리기(discard) 전에 다 구한다
+  vec2 sc = 1.0 / (uInvRes * uHdrSize), dx = dFdx(vUvLo), dy = dFdy(vUvLo), ux = dx * sc.x, uy = dy * sc.y;
+  float zTol = 0.012 + 0.004 * -vViewZ + 3.0 * uScale * fwidth(vViewZ);
+#if __VERSION__ >= 300
+  #define TL(u) textureGrad(loMap, u, ux, uy).rgb   // 장면의 화소 하나가 덮는 넓이 그대로(그 밉맵 단계 · 비스듬한 거름까지 같게)
+#else
+  #define TL(u) texture2D(loMap, u, log2(uScale)).rgb
+#endif
+  vec3 aHi = uHasHi > 0.5 ? texture2D(hiMap, vUvHi).rgb : texture2D(loMap, vUvLo).rgb;
+#if __VERSION__ >= 300
+  vec3 a1 = textureGrad(loMap, vUvLo, ux * 2.0, uy * 2.0).rgb;   // 늘릴 때 이웃 화소까지 섞이므로 두 배 넓게 보고 판단한다
+#else
+  vec3 a1 = TL(vUvLo);
+#endif
+  if (all(lessThan(abs(sqrt(aHi) - sqrt(a1)), vec3(uThr)))) discard;   // 잔무늬가 눈에 띄지 않는 곳은 늘린 장면 그대로 둔다(어두운 곳일수록 작은 차이도 본다)
+  // 작게 그린 장면은 화소 한가운데에서만 그림을 읽고 그 사이를 이어 늘렸다. 같은 네 점을 같은 비율로 섞어야 잔무늬만 남는다
+  vec2 t = gl_FragCoord.xy / sc - 0.5, b0 = floor(t), f = t - b0, o = (b0 + 0.5) * sc - gl_FragCoord.xy;
+  vec2 u00 = vUvLo + dx * o.x + dy * o.y;
+#if __VERSION__ >= 300
+  vec3 aLo = mix(mix(TL(u00), TL(u00 + ux), f.x), mix(TL(u00 + uy), TL(u00 + ux + uy), f.x), f.y);
+#else
+  vec3 aLo = TL(vUvLo);   // 이 판에서는 네 점의 미분이 튀어 밉맵 단계가 어긋나므로 한 점으로 둔다
+#endif
+  vec3 d = aHi - aLo;
+  vec2 suv = gl_FragCoord.xy * uInvRes;
+  float sz = perspectiveDepthToViewZ(texture2D(tDepth, suv).x, uNear, uFar);
+  if (sz > vViewZ + zTol) discard;   // 다른 물체에 가렸다
+  vec3 lo = texture2D(tHDR, suv).rgb;
+  vec3 c = abs(uMode - 1.0) < 0.5 ? lo * clamp((aHi + 0.003) / (aLo + 0.003), 0.0, 6.0)
+    : max(lo + vL * d * exp(-uFog * uFog * vViewZ * vViewZ), 0.0);
+#if OVL_VIEW == 1
+  c = lo;
+#elif OVL_VIEW == 2
+  c = vL * aHi;
+#elif OVL_VIEW == 3
+  c = vL * aLo;
+#endif
+  gl_FragColor = sRGBTransferOETF(vec4(AgXToneMapping(c), 1.0));   // 아래는 OutputPass · BlitPass 와 같은 마무리
+  vec2 vd = suv - 0.5;
+  gl_FragColor.rgb *= 1.0 - 0.24 * smoothstep(0.18, 0.75, dot(vd, vd) * 2.0);
+  gl_FragColor.rgb += filmGrain(gl_FragCoord.xy, uTime) * 0.018;
+#ifdef OVL_DBG
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.0, 1.0), 0.3);
+#endif
+}`;
+const ZERO3 = new THREE.Color(0, 0, 0);
+function ovlMat(src) {
+  const sm = src.material, mode = sm.isMeshBasicMaterial ? 2 : sm.metalness > 0.5 ? 1 : 0;
+  return new THREE.ShaderMaterial({
+    uniforms: { ...OVU, ...HALL, loMap: { value: null }, hiMap: { value: null }, uHasHi: { value: 0 }, uMode: { value: mode },
+      uEmis: { value: sm.emissive || ZERO3 }, uBasic: { value: sm.color || ZERO3 },
+      uAmb: { value: ENV_AMB.clone().multiplyScalar(sm.envMapIntensity ?? 1) } },
+    vertexShader: OVL_VS, fragmentShader: OVL_FS, defines: { ...(Q.has("ovldbg") ? { OVL_DBG: "" } : {}), OVL_VIEW: +Q.get("ovlv") || 0 },
+    depthTest: false, depthWrite: false, toneMapped: false, fog: false,
+  });
+}
+// src: 장면의 물체(그 재질의 map 이 작은 그림). geo: 덧그릴 모양(같은 자리 · 같은 좌표계, uv 는 src 그림 좌표, uvHi 는 선명한 그림 좌표)
+// hi: 가까이서 덧그릴 큰 그림의 주문 [이름, 너비, 높이, 값], dens: 장면용 그림의 1 m 당 화소, half: 판 크기의 반(m)
+function ovlAdd(src, { geo = src.geometry, c = null, hi = null, dens = 500, half = 0.5 } = {}) {
+  if (!geo.attributes.uvHi) geo.setAttribute("uvHi", geo.attributes.uv);
+  const mat = ovlMat(src), m = new THREE.Mesh(geo, mat);
+  m.matrixAutoUpdate = false; m.matrixWorld = src.matrixWorld; m.visible = false; OVL.add(m);
+  const it = { src, m, mat, c, hiTex: null, hs: null };
+  if (hi) it.hs = { it, job: hi, dens, half, st: 0, img: null, tex: null, d: 1e9, keep: 0, want: false };
+  OVL_ITEMS.push(it); return it;
+}
+function ovlRemove(it) {
+  const i = OVL_ITEMS.indexOf(it); if (i >= 0) OVL_ITEMS.splice(i, 1);
+  OVL.remove(it.m); it.mat.dispose();
+  if (it.hs) { it.hs.dead = true; dropSlot(it.hs); }
+  it.hiTex = null;
+}
+const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+const _ovw = new THREE.Vector3();
+function renderOverlay() {
+  if (!OVL_ON || !OVU.tHDR.value) return 0;
+  const cp = camera.position; let n = 0;
+  for (const it of OVL_ITEMS) {
+    const lo = it.src.material.map;
+    let on = !!lo && lo !== PLACE && !!lo.image && shown(it.src);
+    if (on) { const c = it.c || _ovw.setFromMatrixPosition(it.src.matrixWorld); on = c.distanceToSquared(cp) < 1600; }   // 40 m 밖은 덧그리지 않는다
+    it.m.visible = on; if (!on) continue;
+    const u = it.mat.uniforms; u.loMap.value = lo; u.hiMap.value = it.hiTex || lo; u.uHasHi.value = it.hiTex ? 1 : 0; n++;
+  }
+  if (!n) return 0;
+  renderer.setRenderTarget(null);
+  const ac = renderer.autoClear; renderer.autoClear = false;
+  renderer.render(OVL, camera);
+  renderer.autoClear = ac;
+  return n;
+}
+function ovlSize() {
+  const b = renderer.getDrawingBufferSize(new THREE.Vector2());
+  OVU.uInvRes.value.set(1 / b.x, 1 / b.y);
+  OVU.uHdrSize.value.set(Math.max(1, composer.readBuffer.width), Math.max(1, composer.readBuffer.height));
+  OVU.uScale.value = b.x / OVU.uHdrSize.value.x;
+}
+ovlSize();
+blit.enabled = OVL_ON; output.uniforms.uGrainA.value = OVL_ON ? 0 : 0.018;
+let ovlPrime = null;   // 셰이더 견본(화면에 바로 그리는 셰이더이므로 그릴 대상 없이 만든다)
+function primeOvl() {
+  const g = new THREE.PlaneGeometry(0.01, 0.01); g.setAttribute("uvHi", g.attributes.uv);
+  ovlPrime = new THREE.Mesh(g, ovlMat({ material: new THREE.MeshStandardMaterial() })); ovlPrime.frustumCulled = false;
+  const grp = new THREE.Group(); grp.add(ovlPrime, new THREE.Mesh(g, blit.quad.material));
+  const rt = renderer.getRenderTarget(); renderer.setRenderTarget(null);
+  try { return renderer.compileAsync(grp, camera, OVL); } finally { renderer.setRenderTarget(rt); }
+}
+function warmOvl() {   // 덮개 뒤에서 한 번 그려 그래픽 드라이버가 마저 준비하게
+  if (!ovlPrime || !OVU.tHDR.value) return;
+  const u = ovlPrime.material.uniforms; u.loMap.value = u.hiMap.value = PLACE;
+  OVL.add(ovlPrime); renderer.setRenderTarget(null);
+  const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(OVL, camera); renderer.autoClear = ac;
+  OVL.remove(ovlPrime);
+}
 
 const HALL_PARS = `
 varying vec3 vHallPos;
@@ -357,33 +550,80 @@ for (const side of [-1, 1]) {
 
 // ───────────────────────── 멀리 있는 그림은 만들지 않는다 ─────────────────────────
 // 벽 액자와 문 명판은 120장이 넘는다. 다 그려 두면 그래픽 메모리가 300 MB 를 넘고 올리는 동안 화면이 버벅인다.
-// 그래서 카메라에서 50 m 안에 들어오면 한 프레임에 하나씩 그려 올리고, 64 m 밖으로 멀어지면 버린다. 그동안은 어두운 한 점 그림을 끼운다.
+// 그래서 카메라에서 50 m 안에 들어오면 그림 일꾼에게 그려 달라고 하고(가까운 것부터, 한 번에 둘까지), 받은 그림은
+// 한 프레임에 한 장씩 그래픽 메모리에 올린다. 64 m 밖으로 멀어지면 버린다. 그동안은 어두운 한 점 그림을 끼운다.
+// 글자판 덧그리기를 할 때는, 장면용 그림이 화면 화소보다 성기게 보일 만큼 가까운 판을 두 배 크기로 따로 그려 덧그린다.
 const PLACE = new THREE.DataTexture(new Uint8Array([20, 24, 41, 255]), 1, 1);
 PLACE.colorSpace = THREE.SRGBColorSpace; PLACE.needsUpdate = true;
-const LAZY = [];   // {mat, z, make, glow, tex}
-function lazyMap(mat, z, make, glow = false) {
+// 그림 칸: st 0 없음 · 1 그리는 중 · 2 받아서 올릴 차례 · 3 올림 · 4 그만둠
+const LAZY = [];   // 장면용 그림 {mat, z, job, glow, st, img, tex, d, keep}
+function lazyMap(mat, z, job, glow = false) {
   mat.map = PLACE; if (glow) mat.emissiveMap = PLACE;
-  LAZY.push({ mat, z, make, glow, tex: null });
+  LAZY.push({ mat, z, job, glow, st: 0, img: null, tex: null, d: 1e9, keep: 64 });
 }
-let lazyGap = 0;
-function updateLazy(all = false) {
+const JOB = { busy: 0, max: 2, ready: [], warm: false };
+const HI_PX = 14e6;   // 큰 그림은 모두 합쳐 1400 만 화소까지(밉맵까지 약 75 MB)
+function putTex(s, t) {   // 칸의 그림을 재질(장면용) 또는 덧그리기(큰 그림)에 끼운다
+  if (s.it) s.it.hiTex = t;
+  else { s.mat.map = t || PLACE; if (s.glow) s.mat.emissiveMap = t || PLACE; }
+}
+function dropSlot(s) { if (s.tex) { putTex(s, null); freeTex(s.tex); s.tex = null; } if (s.st === 3) s.st = 0; }
+function runJob(s) {
+  s.st = 1; JOB.busy++;
+  PJ.job(...s.job).then((img) => { s.img = img; s.st = 2; JOB.ready.push(s); },
+    (e) => { console.warn("paint", s.job[0], e && e.message); s.fail = (s.fail || 0) + 1; s.st = s.fail > 2 ? 4 : 0; })
+    .finally(() => { JOB.busy--; });
+}
+function uploadReady(n) {   // 받은 그림을 올린다: 장면용 그림 먼저, 가까운 것부터
+  const rank = (s) => (s.it ? 1e4 : 0) + s.d;
+  while (n > 0 && JOB.ready.length) {
+    let bi = 0; for (let i = 1; i < JOB.ready.length; i++) if (rank(JOB.ready[i]) < rank(JOB.ready[bi])) bi = i;
+    const s = JOB.ready.splice(bi, 1)[0], img = s.img; s.img = null;
+    if (s.dead || s.d > s.keep) { if (img && img.close) img.close(); s.st = s.dead ? 4 : 0; continue; }   // 그사이 멀어졌다
+    const t = jobTex(img); renderer.initTexture(t); s.tex = t; s.st = 3; putTex(s, t); n--;
+  }
+}
+const _cd = new THREE.Vector3(), _co = new THREE.Vector3(), _bs = new THREE.Vector2();
+function updatePaint() {
   if (Q.has("nolazy")) return;
-  const cz = mode === "intro" ? Z_START - 0.5 : camera.position.z;   // 첫 화면 동안은 그 끝에 설 자리를 기준으로(날아 들어오며 그리지 않게)
-  let near = 0;
-  for (const e of LAZY) {
-    const d = Math.abs(e.z - cz);
-    if (e.tex && d > 64) { e.mat.map = PLACE; if (e.glow) e.mat.emissiveMap = PLACE; e.tex.dispose(); e.tex = null; }
-    else if (!e.tex && d < 50) near++;
+  const cp = camera.position, cz = mode === "intro" ? Z_START - 0.5 : cp.z;   // 첫 화면 동안은 그 끝에 설 자리를 기준으로(날아 들어오며 그리지 않게)
+  for (const s of LAZY) { s.d = Math.abs(s.z - cz); if (s.st === 3 && s.d > s.keep) dropSlot(s); }
+  // 큰 그림: 장면용 그림의 화소가 화면 화소의 1.25 배보다 커 보이는 거리(+ 판 크기 반 + 걸어오는 동안의 여유 2 m) 안, 카메라 앞쪽만
+  const hiOn = OVL_ON && PJ.fast && mode !== "intro" && !Q.has("nohi");
+  const kD = renderer.getDrawingBufferSize(_bs).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  camera.getWorldDirection(_cd);
+  let hiPx = 0;   // 큰 그림이 차지한(차지할) 화소 수: 그래픽 메모리를 너무 쓰지 않게 HI_PX 까지만
+  for (const it of OVL_ITEMS) {
+    const s = it.hs; if (!s) continue;
+    _co.copy(it.c || _co.setFromMatrixPosition(it.src.matrixWorld)).sub(cp);
+    const want = kD / (s.dens * 0.8) + s.half + 2;
+    s.d = _co.length(); s.keep = want * 1.3 + 1;
+    s.want = hiOn && s.d < want && _co.dot(_cd) > -(s.half + 1) && shown(it.src);
+    if (s.st === 3 && (!hiOn || s.d > s.keep)) dropSlot(s);
+    if (s.st >= 1 && s.st <= 3) hiPx += s.job[1] * s.job[2];
   }
-  if (!near || (!all && near <= 8 && ++lazyGap < 4)) return;   // 걷는 동안은 네 프레임에 한 장씩(한 장에 5~30 ms)
-  lazyGap = 0;
-  for (let n = all ? near : (near > 8 ? 3 : 1); n > 0; n--) {   // 순간이동으로 한꺼번에 비면 조금 더 빨리
+  while (JOB.busy < JOB.max) {   // 주문: 장면용 그림 먼저, 가까운 것부터
     let best = null, bd = 50;
-    for (const e of LAZY) { const d = Math.abs(e.z - cz); if (!e.tex && d < bd) { bd = d; best = e; } }
+    for (const s of LAZY) if (s.st === 0 && s.d < bd) { bd = s.d; best = s; }
+    if (!best) { bd = 1e9; for (const it of OVL_ITEMS) { const s = it.hs; if (s && s.st === 0 && s.want && s.d < bd && hiPx + s.job[1] * s.job[2] <= HI_PX) { bd = s.d; best = s; } } }
     if (!best) break;
-    const t = best.make(); best.tex = t; best.mat.map = t; if (best.glow) best.mat.emissiveMap = t;
-    renderer.initTexture(t);
+    if (best.it) hiPx += best.job[1] * best.job[2];
+    runJob(best);
   }
+  uploadReady(JOB.warm ? 99 : 1);
+}
+function warmPaint(ms) {   // 첫 화면 전에(덮개 뒤에서) 입구 쪽 액자 · 명판 그림을 받아 올려 둔다
+  if (Q.has("nolazy")) return Promise.resolve();
+  JOB.warm = true; JOB.max = 4;
+  const t0 = performance.now();
+  return new Promise((res) => {
+    const tick = () => {
+      updatePaint();
+      if (!LAZY.some((s) => s.d < 24 && s.st < 3) || performance.now() - t0 > ms) { JOB.warm = false; JOB.max = 2; res(); }
+      else setTimeout(tick, 15);
+    };
+    tick();
+  });
 }
 
 // ───────────────────────── 표지판 그림 ─────────────────────────
@@ -393,59 +633,18 @@ function signPlane(w, h, tex, x, y, zc, rotY = 0, glowK = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.set(x, y, zc); m.rotation.y = rotY; hallRoot.add(m); return m;
 }
-function fitFont(g, text, weight, size, maxW, min = 20, fam = '"Noto Sans KR"') {
-  let fs = size; g.font = `${weight} ${fs}px ${fam}`;
-  while (g.measureText(text).width > maxW && fs > min) { fs -= 2; g.font = `${weight} ${fs}px ${fam}`; }
-  return fs;
-}
-const endTex = () => canvasTex(900, 600, (g, w, h) => {   // 복도 끝 안내판(흰 아크릴)
-  g.fillStyle = "#f5f3ef"; g.fillRect(0, 0, w, h);
-  g.fillStyle = "#1f2126"; g.fillRect(0, 0, w, 16);
-  g.textAlign = "left"; g.textBaseline = "alphabetic";
-  g.fillStyle = "#1f2126"; fitFont(g, "3차원 수학 체험센터", 700, 76, w - 110, 40, '"Gowun Batang"'); g.fillText("3차원 수학 체험센터", 56, 150);
-  g.fillStyle = "#5c606a"; g.font = '500 38px "Noto Sans KR"'; g.fillText(`${P.length}개의 방 · 여기가 복도 끝입니다`, 56, 232);
-  g.fillStyle = "#30333a"; g.font = '400 34px "Noto Sans KR"';
-  g.fillText("뒤로 돌아 다른 문을 열어 보세요.", 56, 330);
-  g.fillText("숫자키 1~8 로 분야 앞에 바로 갈 수 있습니다.", 56, 384);
-  g.font = `400 52px ${EMOJI}`; g.fillText(CATS.map((c) => c.icon).join("  "), 56, 500);
-});
-const welcomeTex = () => canvasTex(1600, 260, (g, w, h) => {   // 입구 안쪽 위의 글자판
-  g.fillStyle = "#26282d"; g.fillRect(0, 0, w, h);
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.fillStyle = "#efe9de"; g.font = '700 104px "Gowun Batang"'; g.fillText("3차원 수학 체험센터", w / 2, 108);
-  g.fillStyle = "#b9b2a6"; g.font = '400 40px "Noto Sans KR"'; g.fillText("Babylon.js · three.js 수학 시각화 체험센터", w / 2, 205);
-});
-function exitTexOf(text) {   // 녹색 비상구 표지(사람이 달려 나가는 그림)
-  return canvasTex(640, 240, (g, w, h) => {
-    g.fillStyle = "#0b8a3e"; g.fillRect(0, 0, w, h);
-    g.strokeStyle = "#ffffff"; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28);
-    const s = 150, x = 120, y = h / 2 + 6;
-    g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineWidth = s * 0.12;
-    g.beginPath(); g.arc(x + s * 0.2, y - s * 0.42, s * 0.1, 0, Math.PI * 2); g.fill();
-    const seg = (pts) => { g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(x + a * s, y + b * s) : g.moveTo(x + a * s, y + b * s))); g.stroke(); };
-    seg([[0.12, -0.28], [-0.04, 0.02]]); seg([[0.1, -0.24], [0.3, -0.12], [0.42, -0.22]]); seg([[0.08, -0.22], [-0.12, -0.16], [-0.24, -0.28]]);
-    seg([[-0.04, 0.02], [0.16, 0.2], [0.1, 0.42]]); seg([[-0.04, 0.02], [-0.18, 0.22], [-0.4, 0.26]]);
-    g.textAlign = "left"; g.textBaseline = "middle"; g.font = '700 74px "Noto Sans KR"'; g.fillText(text, 250, h / 2 + 4);
-  });
-}
-
 // ───────────────────────── 분야 표지: 천장에 매단 양면 광고판 ─────────────────────────
 function addArch(cat, zc) {
-  const n = P.filter((p) => p.c === cat.id).length, sy = 2.72, sz = zc - 0.1;
-  const tex = canvasTex(1200, 220, (g, w, h) => {
-    g.fillStyle = "#f6f5f2"; g.fillRect(0, 0, w, h);
-    g.fillStyle = cat.color; g.fillRect(0, 0, 190, h);
-    g.textAlign = "center"; g.textBaseline = "middle"; g.font = `400 104px ${EMOJI}`; g.fillText(cat.icon, 95, h / 2 + 6);
-    g.textAlign = "left"; g.fillStyle = "#1d1f24"; fitFont(g, cat.name, 700, 96, w - 470, 50); g.fillText(cat.name, 236, h / 2 + 6);
-    g.textAlign = "right"; g.fillStyle = "#6a6e78"; g.font = '500 40px "Noto Sans KR"'; g.fillText(`${n}개의 방`, w - 44, h / 2 + 6);
-  });
+  const sy = 2.72, sz = zc - 0.1;
+  const tex = paintTex("arch", 1200, 220, { cat: cat.id });
   box(2.4, 0.44, 0.06, M.alu, 0, sy, sz);
   for (const cx of [-0.95, 0.95]) addStatic(cylY(0.003, H - sy - 0.22, 6), M.steel, cx, (H + sy + 0.22) / 2, sz);
   // 속에 등이 든 광고판: 앞면은 무광 필름이라 천장 조명이 번들거리며 비치지 않는다(비치면 글자가 회색으로 바랜다)
   const mat = hallMat({ map: tex, roughness: 0.6, envMapIntensity: 0.15 }, { wuv: null });
   mat.emissiveMap = tex; mat.emissive.setScalar(0.55);
-  const faces = [1, -1].map((dz) => { const g = new THREE.PlaneGeometry(2.34, 0.38); if (dz < 0) g.rotateY(Math.PI); return g.translate(0, sy, sz + dz * 0.0312); });
-  hallRoot.add(new THREE.Mesh(mergeGeometries(faces), mat));
+  const face = (seg) => [1, -1].map((dz) => { const g = new THREE.PlaneGeometry(2.34, 0.38, seg, 1); if (dz < 0) g.rotateY(Math.PI); return g.translate(0, sy, sz + dz * 0.0312); });
+  const am = new THREE.Mesh(mergeGeometries(face(1)), mat); hallRoot.add(am);
+  ovlAdd(am, { geo: mergeGeometries(face(8)), c: new THREE.Vector3(0, sy, sz), hi: ["arch", 2400, 440, { cat: cat.id }], dens: 1200 / 2.34, half: 1.17 });
 }
 
 // ───────────────────────── 문 ─────────────────────────
@@ -458,27 +657,9 @@ const HINGES = [];     // {hinge, r}
 const HIT_MAT = new THREE.MeshBasicMaterial();
 const LT = 0.045, LW = DW - 0.008, LH = DH - 0.008, HZ = -DW + 0.075;   // 문짝 두께 · 너비 · 높이, 손잡이 자리
 let leafIM = null, hwIM = null;
-function plateTex(p, cat) {   // 문에 붙인 검은 아크릴 명판: 개념 그림 + 방 이름
-  return canvasTex(400, 532, (g) => {
-    g.scale(400 / 512, 532 / 680);
-    const w = 512, h = 680;
-    g.fillStyle = "#15171c"; g.fillRect(0, 0, w, h);
-    const gr = g.createRadialGradient(w / 2, 250, 20, w / 2, 250, 270);
-    gr.addColorStop(0, cat.color + "30"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = cat.color; g.fillRect(0, 0, w, 12);
-    g.save(); g.translate(w / 2, 250); g.scale(1.1, 1.1); g.beginPath(); g.arc(0, 0, 147, 0, Math.PI * 2); g.clip(); const drew = drawArt(g, p); g.restore();
-    g.strokeStyle = cat.color; g.globalAlpha = 0.6; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, 250, 166, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
-    g.textAlign = "center";
-    if (!drew) { g.textBaseline = "middle"; g.font = `400 150px ${EMOJI}`; g.fillText(p.i, w / 2, 256); }
-    g.textBaseline = "alphabetic"; g.fillStyle = "#f3f1ec"; g.font = '700 44px "Noto Sans KR"';
-    let lines = wrapText(g, p.n, w - 64);
-    if (lines.length > 2) { g.font = '700 36px "Noto Sans KR"'; lines = wrapText(g, p.n, w - 56).slice(0, 2); }
-    lines.forEach((ln, i) => g.fillText(ln, w / 2, (lines.length > 1 ? 494 : 520) + i * 54));
-    g.fillStyle = "#8e94a2"; g.font = '500 26px "Noto Sans KR"'; g.fillText(cat.name, w / 2, h - 40);
-  });
-}
+const PLATE_OVL = new THREE.PlaneGeometry(0.46, 0.611, 2, 3);   // 덧그릴 때 빛을 꼭짓점마다 계산하므로 조금 잘게
 function addDoor(s) {
-  const p = P[s.k], cat = catOf(p.c), sd = s.side, xw = sd * W / 2;
+  const sd = s.side, xw = sd * W / 2;
   // 문 둘레 참나무 마감(벽에서 2.5 cm 나옴)
   const pw = (PORTAL_W - HOLE_W) / 2, px = xw - sd * PORTAL_D / 2;
   box(PORTAL_D, PORTAL_H, pw, M.oak, px, PORTAL_H / 2, s.z + HOLE_W / 2 + pw / 2);
@@ -494,15 +675,16 @@ function addDoor(s) {
   HINGES.push({ hinge, r: NaN });
   // 명판(복도 쪽 면)
   const pm = hallMat({ map: PLACE, roughness: 0.2 }, { wuv: null });
-  lazyMap(pm, s.z, () => plateTex(p, cat), true);
+  lazyMap(pm, s.z, ["plate", 400, 532, { k: s.k }], true);
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.611), pm);
   plate.position.set(-sd * (LT / 2 + 0.002), 1.5, -DW / 2); plate.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2; hinge.add(noRefl(plate));
   DETAIL.push({ o: plate, z: s.z });
+  ovlAdd(plate, { geo: PLATE_OVL, hi: ["plate", 800, 1063, { k: s.k }], dens: 400 / 0.46, half: 0.3 });
   // 돌출 명패(복도 쪽으로 62 cm 나온 양면 표지)
   const sy = 2.62, sx = xw - sd * (0.05 + 0.31);
   box(0.62, 0.17, 0.026, M.alu, sx, sy, s.z);
   box(0.05, 0.05, 0.05, M.alu, xw - sd * 0.025, sy, s.z);
-  SIGNS.push({ p, cat, x: sx, y: sy, z: s.z });
+  SIGNS.push({ k: s.k, x: sx, y: sy, z: s.z });
   // 누를 곳: 문 둘레와 돌출 명패
   for (const [w, h, d, x, y] of [[0.14, PORTAL_H, PORTAL_W, xw - sd * 0.07, PORTAL_H / 2], [0.66, 0.22, 0.08, sx, sy]]) {
     const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), HIT_MAT);
@@ -536,28 +718,24 @@ function syncDoors() {
 }
 function buildSigns() {   // 돌출 명패 57개를 한 장(4열)에 그리고, 앞뒤 면을 한 덩어리로 합친다
   const CW = 512, CH = 140, COLS = 4, rows = Math.ceil(SIGNS.length / COLS);
-  const tex = canvasTex(CW * COLS, CH * rows, (g) => {
-    SIGNS.forEach(({ p, cat }, i) => {
-      const x0 = (i % COLS) * CW, y0 = Math.floor(i / COLS) * CH;
-      g.fillStyle = "#f7f6f3"; g.fillRect(x0, y0, CW, CH);
-      g.fillStyle = cat.color; g.fillRect(x0, y0 + CH - 14, CW, 14);
-      g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#1e2025";
-      fitFont(g, p.n, 700, 50, CW - 40, 24); g.fillText(p.n, x0 + CW / 2, y0 + CH / 2 - 6);
-    });
-  });
-  const geos = [];
+  const tex = paintTex("signs", CW * COLS, CH * rows, { ks: SIGNS.map((sg) => sg.k), cols: COLS });
+  const geos = [], per = [];
   SIGNS.forEach(({ x, y, z }, i) => {
-    const u0 = (i % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(i / COLS) / rows, v0 = v1 - 1 / rows;
+    const u0 = (i % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(i / COLS) / rows, v0 = v1 - 1 / rows, two = [];
     for (const dz of [1, -1]) {
       const g = new THREE.PlaneGeometry(0.6, 0.15), uv = g.attributes.uv;
+      g.setAttribute("uvHi", uv.clone());   // 선명한 그림은 명패마다 한 장(0~1)
       for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) ? u1 : u0, uv.getY(j) ? v1 : v0);
       if (dz < 0) g.rotateY(Math.PI);
-      g.translate(x, y, z + dz * 0.0135); geos.push(g);
+      g.translate(x, y, z + dz * 0.0135); two.push(g);
     }
+    geos.push(...two); per.push(mergeGeometries(two));
   });
   const mat = hallMat({ map: tex, roughness: 0.6, envMapIntensity: 0.2 }, { wuv: null });
   mat.emissiveMap = tex; mat.emissive.setScalar(0.22);
-  hallRoot.add(new THREE.Mesh(mergeGeometries(geos), mat));
+  const sm = new THREE.Mesh(mergeGeometries(geos.map((g) => { g = g.clone(); g.deleteAttribute("uvHi"); return g; })), mat);
+  hallRoot.add(sm);
+  SIGNS.forEach((sg, i) => { sg.ovl = ovlAdd(sm, { geo: per[i], c: new THREE.Vector3(sg.x, sg.y, sg.z), hi: ["sign", 1024, 280, { k: sg.k }], dens: CW / 0.6, half: 0.3 }); });
 }
 
 // ───────────────────────── 방 ─────────────────────────
@@ -572,29 +750,18 @@ const RM = {   // 방 안 재질: 복도 조명 대신 방 천장의 조명 둘�
   brass: hallMat({ color: 0xd2ab66, roughness: 0.28, metalness: 1 }, { wuv: null, room: true }),
   lit: new THREE.MeshBasicMaterial({ color: HALL.hallC.value.clone() }),
   // 화면과 비상구 표지는 방마다 그림만 바꿔 끼운다(재질을 새로 만들면 셰이더도 새로 만들어야 해서 방에 들어설 때 멈칫한다)
-  screen: new THREE.MeshBasicMaterial({ map: new THREE.Texture(), color: new THREE.Color().setScalar(1.6) }),
-  exit: new THREE.MeshBasicMaterial({ map: new THREE.Texture(), color: new THREE.Color().setScalar(2.2) }),
+  screen: new THREE.MeshBasicMaterial({ map: PLACE, color: new THREE.Color().setScalar(1.6) }),
+  exit: new THREE.MeshBasicMaterial({ map: paintTex("exit", 640, 240, { text: "← 복도로" }), color: new THREE.Color().setScalar(2.2) }),   // 방마다 같은 그림
 };
-function screenTex(p, cat) {
-  return canvasTex(2048, 1152, (g, w, h) => {
-    g.fillStyle = "#070a14"; g.fillRect(0, 0, w, h);
-    const gr = g.createRadialGradient(w * .3, h * .3, 50, w * .3, h * .3, w * .8);
-    gr.addColorStop(0, cat.color + "30"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = cat.color; g.fillRect(130, 1060, 260, 10);
-    g.textBaseline = "alphabetic";
-    g.save(); g.translate(250, 250); g.scale(0.82, 0.82); g.beginPath(); g.arc(0, 0, 147, 0, Math.PI * 2); g.clip(); const drew = drawArt(g, p); g.restore();
-    if (!drew) { g.font = `400 230px ${EMOJI}`; g.fillText(p.i, 120, 360); }
-    g.fillStyle = cat.color; g.font = '700 52px "Noto Sans KR"'; g.fillText(`${cat.icon}  ${cat.name}`, 440, 190);
-    g.fillStyle = "#e8ebf6"; fitFont(g, p.n, 900, 116, w - 560, 70); g.fillText(p.n, 440, 330);
-    g.fillStyle = "#b2b9d6"; g.font = '400 62px "Noto Sans KR"';
-    wrapText(g, p.d, w - 260).slice(0, 4).forEach((ln, i) => g.fillText(ln, 130, 560 + i * 94));
-    g.fillStyle = "#8a92b5"; g.font = '500 46px "Noto Sans KR"'; g.fillText(p.l, 130, 1010);
-    g.fillStyle = cat.color; rrect(g, w - 720, 900, 600, 130, 65); g.fill();
-    g.fillStyle = "#0a0d1c"; g.font = '700 56px "Noto Sans KR"'; g.textAlign = "center"; g.fillText("▶ 체험관 열기", w - 420, 985);
-  });
+// 방 화면 그림은 그림 일꾼이 그린다. 문을 누르는 순간 주문해 두고, 방을 지을 때 받아 끼운다(그동안은 어두운 화면)
+let screenJob = null;   // {k, p}
+function orderScreen(k) {
+  if (screenJob && screenJob.k !== k) { screenJob.p.then(freeTex, () => {}); screenJob = null; }   // 다른 방 그림은 버린다
+  if (!screenJob) screenJob = { k, p: PJ.job("screen", 2048, 1152, { k }).then(jobTex) };
+  return screenJob.p;
 }
 function buildRoom(d, attach = true) {
-  const p = P[d.k], cat = catOf(p.c), s = d.side;
+  const s = d.side;
   const grp = new THREE.Group(), own = [];
   const cx = s * (W / 2 + T_W + RD / 2), farX = s * (W / 2 + T_W + RD), face = s > 0 ? -Math.PI / 2 : Math.PI / 2;
   const add = (geo, mat, x, y, zz, rx = 0, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, zz); m.rotation.set(rx, ry, 0); grp.add(m); own.push(geo); return m; };
@@ -608,10 +775,9 @@ function buildRoom(d, attach = true) {
   if (attach) { ROOM.hallO.value.set(cx - 1.7, H - 0.013, d.z); ROOM.hallC.value.copy(HALL.hallC.value).multiplyScalar(0.95); }
   // 안쪽 벽의 큰 화면
   add(new THREE.BoxGeometry(0.06, 2.42, 4.18), RM.black, farX - s * 0.03, 1.62, d.z);
-  const st = screenTex(p, cat); own.push(st); if (attach) RM.screen.map = st;
+  if (attach) RM.screen.map = PLACE;
   const scr = add(new THREE.PlaneGeometry(4.04, 2.27), RM.screen, farX - s * 0.062, 1.62, d.z, 0, face);
   // 들어온 문 위의 녹색 비상구 표지(누르면 복도로)
-  const et = exitTexOf("← 복도로"); own.push(et); if (attach) RM.exit.map = et;
   add(new THREE.BoxGeometry(0.06, 0.26, 0.66), RM.white, s * (W / 2 + T_W + 0.03), DH + 0.4, d.z);
   const ex = add(new THREE.PlaneGeometry(0.62, 0.232), RM.exit, s * (W / 2 + T_W + 0.061), DH + 0.4, d.z, 0, -face);
   // 받침대 위에서 도는 놋쇠 정다면체
@@ -621,12 +787,22 @@ function buildRoom(d, attach = true) {
     return add(i ? new THREE.DodecahedronGeometry(0.26) : new THREE.IcosahedronGeometry(0.27), RM.brass, px, 1.33, pz);
   });
   if (attach) hallRoot.add(grp);
-  return { grp, own, scr, ex, deco };
+  const ovl = attach ? [ovlAdd(scr), ovlAdd(ex)] : [];
+  const r = { grp, own, scr, ex, deco, ovl };
+  if (attach) {
+    orderScreen(d.k).then((t) => {
+      if (room !== r) return;   // 그사이 방을 나왔다(그림은 disposeRoom 이 버린다)
+      renderer.initTexture(t); RM.screen.map = t;
+    }, (e) => console.warn("screen", e));
+  }
+  return r;
 }
 function disposeRoom() {
   if (!room) return;
-  hallRoot.remove(room.grp);
-  room.own.forEach((x) => x.dispose());   // 방마다 새로 만든 모양과 그림만 버린다(재질은 다음 방에서 다시 쓴다)
+  hallRoot.remove(room.grp); room.ovl.forEach(ovlRemove);
+  room.own.forEach((x) => x.dispose());   // 방마다 새로 만든 모양만 버린다(재질은 다음 방에서 다시 쓴다)
+  RM.screen.map = PLACE;
+  if (screenJob) { const sj = screenJob; screenJob = null; sj.p.then(freeTex, () => {}); }   // 방 화면 그림도 버린다
   ROOM.hallC.value.setRGB(0, 0, 0);
   room = null;
 }
@@ -644,10 +820,7 @@ function daylightTex() {   // 젖빛 유리 너머의 낮빛
 function addExtinguishers() {   // 소화기와 그 위 표지: 네 줄마다 양쪽 벽을 번갈아
   const rows = [...new Set(slots.map((s) => s.z))];
   const geos = [];
-  const sign = canvasTex(256, 112, (g, w, h) => {
-    g.fillStyle = "#c8141c"; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = '700 58px "Noto Sans KR"'; g.fillText("소화기", w / 2, h / 2 + 3);
-  });
+  const sign = paintTex("fire", 640, 280);   // 가까이서도 또렷하게(모든 소화기가 한 장을 같이 쓴다)
   rows.forEach((rz, i) => {
     if (i % 4 !== 1) return;
     const sd = (i >> 2) % 2 ? 1 : -1, x = sd * (W / 2 - 0.1), zz = rz - 1.26;
@@ -659,7 +832,9 @@ function addExtinguishers() {   // 소화기와 그 위 표지: 네 줄마다 �
     addStatic(cylY(0.009, 0.32, 8), M.black, x, 0.33, zz + 0.082);
     const g = new THREE.PlaneGeometry(0.26, 0.114); g.rotateY(sd > 0 ? -Math.PI / 2 : Math.PI / 2); g.translate(sd * (W / 2 - 0.004), 1.02, zz); geos.push(g);
   });
-  if (geos.length) hallRoot.add(new THREE.Mesh(mergeGeometries(geos), hallMat({ map: sign, roughness: 0.4 }, { wuv: null })));
+  if (!geos.length) return;
+  const em = new THREE.Mesh(mergeGeometries(geos), hallMat({ map: sign, roughness: 0.4 }, { wuv: null })); hallRoot.add(em);
+  for (const g of geos) { g.computeBoundingSphere(); ovlAdd(em, { geo: g, c: g.boundingSphere.center.clone() }); }
 }
 function addEnds() {
   addExtinguishers();
@@ -675,7 +850,7 @@ function addEnds() {
   for (const [w, h, x, y] of [[wx1 - wx0 + 0.1, 0.05, wc, wy0], [wx1 - wx0 + 0.1, 0.05, wc, wy1], [0.05, wy1 - wy0, wx0, (wy0 + wy1) / 2], [0.05, wy1 - wy0, wx1, (wy0 + wy1) / 2], [0.04, wy1 - wy0, wc, (wy0 + wy1) / 2]])
     box(w, h, 0.09, M.frame, x, y, zi - 0.02);
   box(wx1 - wx0 + 0.16, 0.03, 0.22, M.white, wc, wy0 - 0.005, zi + 0.08);   // 창턱
-  signPlane(0.9, 0.6, endTex(), 1.35, 1.5, zi + 0.012);
+  ovlAdd(signPlane(0.9, 0.6, paintTex("end", 900, 600), 1.35, 1.5, zi + 0.012), { hi: ["end", 1800, 1200], dens: 900 / 0.9, half: 0.45 });
   box(0.92, 0.62, 0.012, M.frame, 1.35, 1.5, zi + 0.004);   // 안내판 뒤판
   // 긴 의자(참나무 판 + 강철 다리)
   box(1.8, 0.045, 0.42, M.oak, wc, 0.45, zi + 0.45);
@@ -691,8 +866,9 @@ function addEnds() {
   for (const [w, h, x, y] of [[0.06, dh, -dw / 2, dh / 2], [0.06, dh, dw / 2, dh / 2], [0.05, dh, 0, dh / 2], [dw, 0.07, 0, dh], [dw, 0.12, 0, 0.06]])
     put(new THREE.BoxGeometry(w, h, 0.08), M.frame, x, y, zf - 0.01);
   for (const sx of [-0.12, 0.12]) put(new THREE.BoxGeometry(0.03, 0.03, 1.1).rotateX(Math.PI / 2), M.steel, sx, 1.05, zf - 0.07);   // 미는 손잡이
-  put(new THREE.PlaneGeometry(2.6, 0.4225), hallMat({ map: welcomeTex(), roughness: 0.4 }, { wuv: null }), 0, dh + 0.42, zf - 0.005, Math.PI);
-  put(new THREE.PlaneGeometry(0.5, 0.1875), new THREE.MeshBasicMaterial({ map: exitTexOf("비상구"), color: new THREE.Color().setScalar(2.2) }), 1.55, 2.62, zf - 0.03, Math.PI);
+  ovlAdd(put(new THREE.PlaneGeometry(2.6, 0.4225, 8, 1), hallMat({ map: paintTex("welcome", 1600, 260), roughness: 0.4 }, { wuv: null }), 0, dh + 0.42, zf - 0.005, Math.PI),
+    { hi: ["welcome", 3200, 520], dens: 1600 / 2.6, half: 1.3 });
+  ovlAdd(put(new THREE.PlaneGeometry(0.5, 0.1875), new THREE.MeshBasicMaterial({ map: paintTex("exit", 640, 240, { text: "비상구" }), color: new THREE.Color().setScalar(2.2) }), 1.55, 2.62, zf - 0.03, Math.PI));
   put(new THREE.BoxGeometry(0.54, 0.22, 0.05), M.white, 1.55, 2.62, zf - 0.002);
 }
 
@@ -772,7 +948,7 @@ function primeHall() {
   const rt = renderer.getRenderTarget(); renderer.setRenderTarget(composer.readBuffer);
   pmrem.compileCubemapShader();   // 반사 지도를 찍은 뒤 쓰는 셰이더(그릴 대상에 맞춰)
   renderer.setRenderTarget(rt);
-  return Promise.all([compileFor(PRIME), primePost()]);
+  return Promise.all([compileFor(PRIME), primePost(), primeOvl()]);
 }
 function primePost() {   // 후처리 셰이더도 미리 만든다(처음 그릴 때 한꺼번에 만들면 0.5 초쯤 멈춘다)
   output.material.defines = {};   // OutputPass 가 처음 그릴 때 정하는 값을 미리 정해 둔다
@@ -789,7 +965,7 @@ function warmDraw() {
   const vis = hallRoot.visible;
   PRIME.traverse((o) => { o.frustumCulled = false; });
   scene.add(PRIME); hallRoot.visible = true;
-  composer.render(0);
+  composer.render(0); warmOvl();
   scene.remove(PRIME); hallRoot.visible = vis;
 }
 function warmHall() {
@@ -817,6 +993,7 @@ function degrade() {
   if (DPR > 1) DPR = 1;
   else if (gtao.enabled) gtao.enabled = false;
   else if (scenePass.rt.samples) { scenePass.rt.samples = 0; scenePass.rt.dispose(); }
+  else if (OVL_ON) OVL_ON = false;   // 글자판 덧그리기를 그만두고 장면을 화면 크기로 늘리기만 한다
   else { reflScale = 0.25; REFL.reflBias.value = Math.log2(reflScale / 0.5); bloom.enabled = false; DPR = Math.min(DPR, 0.8); perf.done = true; }
   resizeHall();
 }
@@ -840,7 +1017,7 @@ function perfTick(probe) {
 function renderHall(dt, t) {
   output.uniforms.uTime.value = t;
   const c0 = performance.now();
-  syncDoors(); updateDetail(); updateLazy(); if (!Q.has("noup")) pumpUploads(mode === "intro" ? 3 : 2);
+  syncDoors(); updateDetail(); updatePaint(); if (!Q.has("noup")) pumpUploads(mode === "intro" ? 3 : 2);
   const c1 = performance.now();
   stepEnv();
   renderer.info.reset();
@@ -848,14 +1025,17 @@ function renderHall(dt, t) {
   let q = null;
   if (probe && TQ && perf.qs.length < 6) { q = gl.createQuery(); gl.beginQuery(TQ.TIME_ELAPSED_EXT, q); }
   composer.render(dt);
+  if (DBG && window.HALL.ovlHook) window.HALL.ovlHook(renderOverlay); else renderOverlay();
   if (q) { gl.endQuery(TQ.TIME_ELAPSED_EXT); perf.qs.push(q); }
   if (DBG) DBG.push([Math.round(c0), +(c1 - c0).toFixed(1), +(performance.now() - c1).toFixed(1)]);
   perfTick(probe);
 }
 function resizeHall() {
   camera.aspect = innerWidth / innerHeight; camera.fov = fovFor(camera.aspect); camera.updateProjectionMatrix();
-  renderer.setPixelRatio(DPR); renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(outDPR()); renderer.setSize(innerWidth, innerHeight);
   composer.setPixelRatio(DPR); composer.setSize(innerWidth, innerHeight);
   mirror.getRenderTarget().setSize(Math.round(innerWidth * DPR * reflScale), Math.round(innerHeight * DPR * reflScale));
+  blit.enabled = OVL_ON; output.uniforms.uGrainA.value = OVL_ON ? 0 : 0.018;
+  ovlSize();
 }
-if (Q.has("dbg")) window.HALL = { renderer, scene, camera, composer, scenePass, startEnvCapture, stepEnv, LAZY, gtao, bloom, mirror, GPU_NAME, dpr: () => DPR, M, HALL, ROOM, REFL, hemi, perf, hallRoot, UPQ, DBG, ready: () => hallReady, env: () => !envJob && scene.environment !== roomEnv, info: () => ({ ...renderer.info.render, programs: renderer.info.programs.length, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }) };
+if (Q.has("dbg")) window.HALL = { THREE, ENV_AMB, OVL, OVL_ITEMS, OVU, ovlHook: null, ovlOn: (v) => { if (v !== undefined) { OVL_ON = v; resizeHall(); } return OVL_ON; }, renderer, scene, camera, composer, scenePass, startEnvCapture, stepEnv, LAZY, JOB, PJ, gtao, bloom, mirror, GPU_NAME, dpr: () => DPR, M, HALL, ROOM, REFL, hemi, perf, hallRoot, UPQ, DBG, ready: () => hallReady, env: () => !envJob && scene.environment !== roomEnv, info: () => ({ ...renderer.info.render, programs: renderer.info.programs.length, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries }) };

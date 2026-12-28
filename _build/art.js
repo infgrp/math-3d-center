@@ -356,7 +356,7 @@ const ART = {
     for (let i = 0; i < 120; i++) { const u0 = (i / 120) * TAU, u1 = ((i + 1) / 120) * TAU; poly(g, [P(u0, -1), P(u1, -1), P(u1, 1), P(u0, 1)], true); g.fillStyle = `hsla(${38 + 14 * Math.sin(u0 / 2)},85%,${62 + 14 * Math.cos(u0)}%,.6)`; g.fill(); }
     for (const v of [-1, 1]) { g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); for (let i = 0; i <= 200; i++) { const p = P((i / 200) * TAU, v); i ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); }
     g.setLineDash([8, 7]); g.strokeStyle = "#ff8fb8"; g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 200; i++) { const p = P((i / 200) * TAU, 0); i ? g.lineTo(...p) : g.moveTo(...p); } g.stroke(); g.setLineDash([]);
-    label(g, "✂", 0, -108, "#fff", "64px serif");
+    label(g, "✂", 0, -108, "#fff", "64px 'Times New Roman', serif");
   },
   "ruled-surface-architecture"(g) {
     const R = 100, e = 0.27, H = 120, n = 22, ph = 1.9;
@@ -411,8 +411,8 @@ const ART = {
     const n = 5, pr = (x, y, z) => [(x - z) * 14 - 48, (x + z) * 8.1 - y * 16.2 - 12], face = (c, P) => { g.fillStyle = c; g.strokeStyle = "#0b0c13"; g.lineWidth = 1.5; poly(g, P.map((p) => pr(...p))); g.closePath(); g.fill(); g.stroke(); };
     const bar = ([a, b, c], [d, e, f]) => { face("#ffe0a3", [[a, e, c], [d, e, c], [d, e, f], [a, e, f]]); face("#ff6fae", [[d, b, c], [d, e, c], [d, e, f], [d, b, f]]); face("#5a9bff", [[a, b, f], [d, b, f], [d, e, f], [a, e, f]]); };
     bar([n, n, 1], [n + 1, n + 1, n]); bar([n, 1, 0], [n + 1, n + 1, 1]); bar([0, 0, 0], [n + 1, 1, 1]);
-    glowOn(g, "#ffc94a", 12); label(g, "I LOVE YOU", 0, 62, "#ffd36a", "900 30px sans-serif"); glowOff(g);
-    glowOn(g, "#ff70b0", 12); label(g, "FOREVER♥", 0, 93, "#ff8fc0", "900 24px sans-serif"); glowOff(g);
+    glowOn(g, "#ffc94a", 12); label(g, "I LOVE YOU", 0, 62, "#ffd36a", "900 30px 'Noto Sans KR', sans-serif"); glowOff(g);
+    glowOn(g, "#ff70b0", 12); label(g, "FOREVER♥", 0, 93, "#ff8fc0", "900 24px 'Noto Sans KR', sans-serif"); glowOff(g);
   },
   "hanoi-soma-puzzles"(g) {
     // 네 칸: 하노이 탑 · 회전 큐브 · 칠교판 · 15 퍼즐
@@ -429,15 +429,15 @@ const ART = {
       ["#8be8b0", [[-38, 94], [-38, 54], [-58, 74]]], ["#ff9f7a", [[-78, 54], [-58, 74], [-38, 54], [-58, 34]]], ["#c9b0ff", [[-78, 54], [-58, 34], [-98, 34]]], ["#e8ecff", [[-98, 34], [-58, 34], [-78, 14], [-118, 14]]]];
     for (const [c, P] of tg) { g.fillStyle = c; g.strokeStyle = "#0b0c13"; g.lineWidth = 2; poly(g, P); g.closePath(); g.fill(); g.stroke(); }
     const nums = [1, 2, 3, 4, 5, 6, 7, 8, 0];
-    nums.forEach((v, k) => { if (!v) return; const x = 22 + (k % 3) * 28, y = 14 + Math.floor(k / 3) * 28; g.fillStyle = ["#ffd98a", "#8be8b0", "#8fd0ff"][Math.floor(k / 3)]; g.beginPath(); g.roundRect(x, y, 25, 25, 4); g.fill(); label(g, String(v), x + 12.5, y + 13.5, "#17140a", "800 16px sans-serif"); });
-    label(g, "퍼즐 8가지", 0, 138, "#a9c4e8", "600 18px sans-serif");
+    nums.forEach((v, k) => { if (!v) return; const x = 22 + (k % 3) * 28, y = 14 + Math.floor(k / 3) * 28; g.fillStyle = ["#ffd98a", "#8be8b0", "#8fd0ff"][Math.floor(k / 3)]; g.beginPath(); g.roundRect(x, y, 25, 25, 4); g.fill(); label(g, String(v), x + 12.5, y + 13.5, "#17140a", "800 16px 'Noto Sans KR', sans-serif"); });
+    label(g, "퍼즐 8가지", 0, 138, "#a9c4e8", "600 18px 'Noto Sans KR', sans-serif");
   },
   // ── 2026-12 추가 (넷째 묶음) ──
   "monty-hall-birthday"(g) {
     const cols = ["#8fd0ff", "#ff8fb8", "#8be8b0"];
     for (let i = 0; i < 3; i++) { const x = -88 + i * 88; g.fillStyle = "#2b2f47"; g.fillRect(x - 36, -92, 72, 176);
       if (i === 2) { g.fillStyle = "#11131d"; g.fillRect(x - 30, -86, 60, 164); g.fillStyle = "#f1ede2"; g.fillRect(x - 20, 22, 34, 20); g.fillRect(x + 8, 6, 14, 18); g.fillStyle = "#6a5a48"; g.fillRect(x - 17, 42, 5, 22); g.fillRect(x + 6, 42, 5, 22); }
-      else { g.fillStyle = cols[i]; glowOn(g, cols[i], 10); g.fillRect(x - 30, -86, 60, 164); glowOff(g); disc(g, x + 20, 0, 4.5, "#ffd98a"); label(g, i === 0 ? "?" : "?", x, -24, "#fff", "700 46px serif"); } }
+      else { g.fillStyle = cols[i]; glowOn(g, cols[i], 10); g.fillRect(x - 30, -86, 60, 164); glowOff(g); disc(g, x + 20, 0, 4.5, "#ffd98a"); label(g, i === 0 ? "?" : "?", x, -24, "#fff", "700 46px 'Times New Roman', serif"); } }
     g.fillStyle = "#ffd98a"; g.beginPath(); g.moveTo(-88, 96); g.lineTo(-100, 118); g.lineTo(-76, 118); g.closePath(); g.fill();
   },
   "random-walk-3d"(g) {
@@ -458,7 +458,7 @@ const ART = {
     g.fillStyle = "rgba(255,143,184,.55)"; g.beginPath(); g.moveTo(8, -2); g.lineTo(132, -2); g.lineTo(70, 60); g.closePath(); g.fill();
     glowOn(g, "#ffd98a", 12); g.strokeStyle = "#ffd98a"; g.lineWidth = 6; const w = Math.sqrt(62 * 62 - 28 * 28);
     poly(g, [[-66 - w, 32], [-66 + w, 32]]); g.stroke(); poly(g, [[8, 32], [70 - 28, 32]]); g.stroke(); poly(g, [[70 + 28, 32], [132, 32]]); g.stroke(); glowOff(g);
-    label(g, "=", 0, -44, "#ffd98a", "700 50px serif"); label(g, "⅔πr³", 0, -100, "#fff", "700 38px serif");
+    label(g, "=", 0, -44, "#ffd98a", "700 50px 'Times New Roman', serif"); label(g, "⅔πr³", 0, -100, "#fff", "700 38px 'Times New Roman', serif");
   },
   "solid-of-revolution-lab"(g) {
     const f = (x) => 34 + 26 * Math.sin((x + 110) / 38);
@@ -468,13 +468,13 @@ const ART = {
     g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.ellipse(-124, 0, 9, 22, 0, 0.6, TAU - 0.6); g.stroke();
   },
   "complex-function-landscape"(g) {
-    const im = g.createImageData(240, 240);
-    for (let j = 0; j < 240; j++) for (let i = 0; i < 240; i++) { const x = (i - 120) / 70, y = (120 - j) / 70, k = (j * 240 + i) * 4;
+    const q = Math.min(2, g._k || 1), N = Math.round(240 * q), im = g.createImageData(N, N);   // 크게 그릴 때는 계산도 촘촘히
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i / q - 120) / 70, y = (120 - j / q) / 70, k = (j * N + i) * 4;
       if (x * x + y * y > 2.9) continue;
       const re = x * x * x - 3 * x * y * y - 1, mi = 3 * x * x * y - y * y * y, r = Math.hypot(re, mi), h = ((Math.atan2(mi, re) / TAU) % 1 + 1) % 1, lg = Math.log2(r + 1e-9), l = 0.38 + 0.22 * (lg - Math.floor(lg));
       const c = (n) => { const kk = (n + h * 12) % 12, a = 0.85 * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(kk - 3, 9 - kk, 1))); };
       im.data[k] = c(0); im.data[k + 1] = c(8); im.data[k + 2] = c(4); im.data[k + 3] = 255; }
-    const t = document.createElement("canvas"); t.width = t.height = 240; t.getContext("2d").putImageData(im, 0, 0); g.drawImage(t, -120, -120);
+    const t = mkCanvas(N, N); t.getContext("2d").putImageData(im, 0, 0); g.drawImage(t, -120, -120, 240, 240);
     g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 70, 0, TAU); g.stroke();
     for (let k = 0; k < 3; k++) disc(g, 70 * Math.cos((k * TAU) / 3), -70 * Math.sin((k * TAU) / 3), 6, "#111");
   },
@@ -497,8 +497,8 @@ const ART = {
     glowOn(g, "#3ee08f", 10); arrow(g, px, py, px - ty * 66, py + tx * 66, "#3ee08f", 5, 15); glowOff(g);
     glowOn(g, "#4fa3ff", 10); arrow(g, px, py, px - 40, py - 46, "#4fa3ff", 5, 15); glowOff(g);
     disc(g, px, py, 7, "#ffc94d");
-    label(g, "T", px + tx * 92, py + ty * 92, "#ff8f9a", "italic 700 30px serif"); label(g, "N", px - ty * 80, py + tx * 80, "#7cf0b4", "italic 700 30px serif"); label(g, "B", px - 50, py - 62, "#8cc4ff", "italic 700 30px serif");
-    label(g, "κ, τ", 92, 92, "#ffd98a", "italic 700 26px serif");
+    label(g, "T", px + tx * 92, py + ty * 92, "#ff8f9a", "italic 700 30px 'Times New Roman', serif"); label(g, "N", px - ty * 80, py + tx * 80, "#7cf0b4", "italic 700 30px 'Times New Roman', serif"); label(g, "B", px - 50, py - 62, "#8cc4ff", "italic 700 30px 'Times New Roman', serif");
+    label(g, "κ, τ", 92, 92, "#ffd98a", "italic 700 26px 'Times New Roman', serif");
   },
   "kepler-laws-3d-math"(g) {
     // 타원 궤도, 초점의 태양, 같은 시간 부채꼴 두 개
@@ -512,7 +512,7 @@ const ART = {
     disc(g, cx - a * e, 0, 5, "#b98cff");
     glowOn(g, "#ffb347", 22); disc(g, ...sun, 15, "#ffcf7a"); glowOff(g);
     const pl = pos(1.6); disc(g, ...pl, 9, "#5fa8ff"); arrow(g, ...pl, pl[0] - 54, pl[1] + 6, "#4fa3ff", 3.5, 12);
-    label(g, "T² ∝ a³", 0, 96, "#ffd98a", "italic 700 26px serif");
+    label(g, "T² ∝ a³", 0, 96, "#ffd98a", "italic 700 26px 'Times New Roman', serif");
   },
   "curl-divergence-3d"(g) {
     // 왼쪽: 한 점에서 퍼져 나가는 주황 화살표(∇·F) / 오른쪽: 소용돌이 속 보라 물레방아와 회전 벡터(∇×F)
@@ -527,8 +527,8 @@ const ART = {
     for (let k = 0; k < 6; k++) { g.save(); g.translate(vx, vy); g.rotate((k * TAU) / 6 + 0.3); g.fillRect(4, -3.5, 20, 7); g.restore(); }
     glowOff(g); disc(g, vx, vy, 5, "#ffe7a8");
     glowOn(g, "#c9a2ff", 10); arrow(g, vx, vy, vx + 6, vy - 70, "#d7b8ff", 4, 13); glowOff(g);
-    label(g, "∇·F", sx, 72, "#ffb08a", "italic 700 30px serif");
-    label(g, "∇×F", vx, 72, "#d7b8ff", "italic 700 30px serif");
+    label(g, "∇·F", sx, 72, "#ffb08a", "italic 700 30px 'Times New Roman', serif");
+    label(g, "∇×F", vx, 72, "#d7b8ff", "italic 700 30px 'Times New Roman', serif");
   },
   "epicycle-portrait-3d"(g) {
     // 원 사슬의 끝이 인물(머리·안경·어깨) 선화를 그려 가는 모습
@@ -554,7 +554,7 @@ const ART = {
     const f = (x) => { const t = ((x + 104) / 208) * TAU; let y = 0; for (let n = 1; n <= 5; n += 2) y += Math.sin(n * t) / n; return -17 - 42 * (4 / Math.PI) * y; };
     glowOn(g, "#ffd98a", 10); g.strokeStyle = "#ffd98a"; g.lineWidth = 3.5; g.beginPath(); for (let x = -104; x <= 104; x += 2) { x === -104 ? g.moveTo(x, f(x)) : g.lineTo(x, f(x)); } g.stroke(); glowOff(g);
     disc(g, 0, 96, 26, "#f0b25a"); g.fillStyle = "#17130a"; g.beginPath(); g.moveTo(-8, 83); g.lineTo(14, 96); g.lineTo(-8, 109); g.closePath(); g.fill();
-    label(g, "⟨f, g⟩", -84, 98, "#8fd0ff", "700 30px serif"); label(g, "∫", 84, 98, "#ff9ed8", "700 44px serif");
+    label(g, "⟨f, g⟩", -84, 98, "#8fd0ff", "700 30px 'Times New Roman', serif"); label(g, "∫", 84, 98, "#ff9ed8", "700 44px 'Times New Roman', serif");
   },
   "integral-video-room"(g) {
     g.fillStyle = "#f6f4ec"; g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 3; g.beginPath(); g.roundRect(-128, -92, 256, 150, 10); g.fill(); g.stroke();
@@ -567,6 +567,6 @@ const ART = {
     g.strokeStyle = "#d82222"; g.lineWidth = 3; g.beginPath(); for (let t = 0.1; t <= 2.2; t += 0.05) { const x = cx + R(t) * Math.cos(t), y = cy - R(t) * Math.sin(t); t === 0.1 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
     g.strokeStyle = "#3a3f52"; g.lineWidth = 1.5; for (const t of [0.35, 0.8, 1.3, 1.75]) { poly(g, [[cx, cy], [cx + R(t) * Math.cos(t), cy - R(t) * Math.sin(t)]]); g.stroke(); }
     disc(g, 0, 96, 26, "#f0b25a"); g.fillStyle = "#17130a"; g.beginPath(); g.moveTo(-8, 83); g.lineTo(14, 96); g.lineTo(-8, 109); g.closePath(); g.fill();
-    label(g, "∫ du", -84, 98, "#8fd0ff", "italic 700 30px serif"); label(g, "½r²dθ", 86, 98, "#ff9ed8", "italic 700 26px serif");
+    label(g, "∫ du", -84, 98, "#8fd0ff", "italic 700 30px 'Times New Roman', serif"); label(g, "½r²dθ", 86, 98, "#ff9ed8", "italic 700 26px 'Times New Roman', serif");
   },
 };
