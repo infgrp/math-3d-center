@@ -1,5 +1,5 @@
 // ───────────────────────── 수학 체험센터 복도 꾸밈 ─────────────────────────
-// 벽: 분야마다 '수학 이야기' 패널 · 바닥: 수직선(소수는 금색) · 천장: 도는 정다면체 · 벽 위: 사인 곡선
+// 벽: 분야마다 '수학 이야기' 액자 · 바닥: 놋쇠 · 강철을 박은 수직선(소수는 놋쇠) · 천장: 분야마다 매단 놋쇠 정다면체
 const KO = (px, w = 500) => `${w} ${px}px "Noto Sans KR"`;
 function mLine(g, pts, col, lw = 3, close = false) { g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = "round"; g.lineCap = "round"; poly(g, pts, close); g.stroke(); }
 function mCurve(g, f, a, b, col, lw = 3, n = 200) {
@@ -641,11 +641,13 @@ const FACTS = {
 };
 
 function factTex(f, cat, no) {
-  return canvasTex(1250, 780, (g, w, h) => {
+  // 액자에 넣은 인쇄물(1000×624). 그리기는 1250×780 좌표로 하고 0.8배로 줄여 담는다
+  return canvasTex(1000, 624, (g) => {
+    g.scale(0.8, 0.8);
+    const w = 1250, h = 780;
     const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, "rgb(17,20,40)"); bg.addColorStop(1, "rgb(9,11,24)");
-    g.fillStyle = bg; rrect(g, 5, 5, w - 10, h - 10, 30); g.fill();
-    g.save(); rrect(g, 5, 5, w - 10, h - 10, 30); g.clip(); g.fillStyle = cat.color; g.fillRect(0, 0, 14, h); g.restore();
-    g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 2.5; rrect(g, 5, 5, w - 10, h - 10, 30); g.stroke();
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    g.fillStyle = cat.color; g.fillRect(0, 0, 14, h);
     // 왼쪽: 그림(모눈종이 위)
     g.fillStyle = "rgba(4,6,16,.55)"; rrect(g, 40, 30, 540, 720, 22); g.fill();
     g.save(); rrect(g, 40, 30, 540, 720, 22); g.clip(); g.strokeStyle = "rgba(170,185,255,.06)"; g.lineWidth = 1;
@@ -670,66 +672,94 @@ function factTex(f, cat, no) {
 }
 
 const isPrime = (n) => { if (n < 2) return false; for (let d = 2; d * d <= n; d++) if (n % d === 0) return false; return true; };
-const mathSpin = [];
 // 점검용: ?facts 로 열면 패널 그림을 한 화면에 늘어놓는다
+const FACTS_DBG = location.search.includes("facts");
 function dbgFact(tex) {
-  if (!location.search.includes("facts")) return tex;
+  if (!FACTS_DBG) return tex;
   let d = document.getElementById("dbgFacts");
   if (!d) { d = document.createElement("div"); d.id = "dbgFacts"; d.style.cssText = "position:fixed;inset:0;z-index:99;background:#000;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-content:start"; document.body.appendChild(d); }
   tex.image.style.width = "100%"; d.appendChild(tex.image); return tex;
 }
+const SPIN = [], SPIN_IM = [], SPIN_Y = 2.48;   // 천장에 매단 놋쇠 정다면체(모양마다 InstancedMesh 하나)
 function addMathDeco() {
-  // ① 벽 패널: 문 줄마다 양쪽 벽에 하나씩(문 다음 칸)
+  const rowsOf = (a) => [...new Set(slots.filter((s) => s.cat === a.cat).map((s) => s.z))];
+  // ① 벽 액자: 문 줄 사이의 벽마다 하나. 검은 알루미늄 틀에 넣은 인쇄물
   let no = 0;
+  const PW = 2.2, PH = PW * 624 / 1000, PY = 1.5, FW = 0.035, FD = 0.03;
   for (const a of arches) {
-    const rows = [...new Set(slots.filter((s) => s.cat === a.cat).map((s) => s.z))], list = FACTS[a.cat.id] || [];
-    rows.forEach((rz, r) => {
+    const list = FACTS[a.cat.id] || [];
+    rowsOf(a).forEach((rz, r) => {
       for (const side of [-1, 1]) {
         const f = list[r * 2 + (side > 0 ? 1 : 0)]; if (!f) continue;
-        const zc = rz - GAP / 2, x = side * (W / 2 - 0.03);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.93, 3.02), new THREE.MeshStandardMaterial({ color: 0x4a3f2e, roughness: 0.3, metalness: 0.8 }));
-        back.position.set(side * (W / 2 - 0.02), 1.75, zc); scene.add(back);
-        signPlane(2.9, 1.81, dbgFact(factTex(f, a.cat, ++no)), x - side * 0.03, 1.75, zc, side > 0 ? -Math.PI / 2 : Math.PI / 2);
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.02, 2.6), basic(glow(a.cat.color, 1.1)));   // 패널 위 그림 조명
-        lamp.position.set(side * (W / 2 - 0.1), 2.8, zc); scene.add(lamp);
+        const zc = rz - GAP / 2, xw = side * W / 2, xf = xw - side * FD / 2, ry = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        box(FD, PH + 2 * FW, FW, M.black, xf, PY, zc + PW / 2 + FW / 2);
+        box(FD, PH + 2 * FW, FW, M.black, xf, PY, zc - PW / 2 - FW / 2);
+        box(FD, FW, PW, M.black, xf, PY + PH / 2 + FW / 2, zc);
+        box(FD, FW, PW, M.black, xf, PY - PH / 2 - FW / 2, zc);
+        addStatic(new THREE.PlaneGeometry(PW, PH), M.posterFar, xw - side * 0.012, PY, zc, ry);   // 멀리서는 이 어두운 판만
+        const n = ++no, make = () => dbgFact(factTex(f, a.cat, n));
+        const m = noRefl(signPlane(PW, PH, FACTS_DBG ? make() : PLACE, xw - side * 0.022, PY, zc, ry));
+        if (!FACTS_DBG) lazyMap(m.material, zc, make);   // 가까이 와야 그린다
+        DETAIL.push({ o: m, z: zc });
       }
     });
-    // ② 천장: 줄마다 도는 정다면체(선으로만)
-    rows.forEach((rz, r) => {
-      const k = mathSpin.length % 5, R = 0.46;
-      const geo = [new THREE.TetrahedronGeometry(R * 1.15), new THREE.BoxGeometry(R * 1.25, R * 1.25, R * 1.25), new THREE.OctahedronGeometry(R * 1.1), new THREE.DodecahedronGeometry(R), new THREE.IcosahedronGeometry(R)][k];
-      const grp = new THREE.Group();
-      grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: glow(a.cat.color, 1.5) })));
-      grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(a.cat.color), transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide })));
-      grp.position.set(0, H - 0.95, rz - 0.6); scene.add(grp); mathSpin.push(grp);
-    });
   }
-  // ③ 바닥 수직선: 1 m 마다 정수, 소수는 금색
-  const nMax = Math.floor(Z_START - 1.5 - (Z_END + 1.2));
+  // ② 분야마다 하나, 가운데 줄 위 천장에 매단 놋쇠 정다면체(세로축으로 천천히 돈다)
+  const R = 0.34;
+  const shapes = [new THREE.TetrahedronGeometry(R * 1.2), new THREE.BoxGeometry(R * 1.15, R * 1.15, R * 1.15), new THREE.OctahedronGeometry(R * 1.05),
+    new THREE.DodecahedronGeometry(R * 0.95), new THREE.IcosahedronGeometry(R)];
+  const spots = arches.map((a, i) => { const rows = rowsOf(a); return { s: i % 5, z: rows[Math.floor((rows.length - 1) / 2)] - GAP / 2 }; });
+  shapes.forEach((geo, s) => {
+    const cnt = spots.filter((p) => p.s === s).length; if (!cnt) return;
+    const im = new THREE.InstancedMesh(geo, M.brass, cnt); im.frustumCulled = false; hallRoot.add(im); SPIN_IM.push(im); im.userData.used = 0;
+    spots.filter((p) => p.s === s).forEach((p) => {
+      const i = SPIN.length;
+      SPIN.push({ im, j: im.userData.used++, z: p.z, ph: i * 1.7, tilt: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.45 + (i % 3) * 0.2, 0, 0.3)) });
+      addStatic(cylY(0.002, H - SPIN_Y - R * 0.7, 6), M.steel, 0, (H + SPIN_Y + R * 0.7) / 2, p.z);   // 매단 줄
+    });
+  });
+  mathTick(0);
+  // ③ 바닥 수직선: 가운데에 박은 강철 선, 1 m 마다 눈금(소수는 놋쇠)과 숫자판
+  const z0 = Z_START - 1.5, nMax = Math.floor(z0 - (Z_END + 1.2));
+  addStatic(new THREE.BoxGeometry(0.012, 0.002, nMax + 0.4), M.inlayS, 0, 0.001, z0 - nMax / 2);
+  const COLS = 16, CW = 128, CH = 80, rows = Math.ceil((nMax + 1) / COLS);
+  const atlas = canvasTex(COLS * CW, rows * CH, (g) => {
+    g.textAlign = "center"; g.textBaseline = "middle";
+    for (let n = 0; n <= nMax; n++) {
+      const x0 = (n % COLS) * CW, y0 = Math.floor(n / COLS) * CH, pr = isPrime(n);
+      g.fillStyle = pr ? "#d4aa62" : "#bfc3c9"; g.fillRect(x0, y0, CW, CH);
+      g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = 3; g.strokeRect(x0 + 2.5, y0 + 2.5, CW - 5, CH - 5);
+      g.fillStyle = "#211d17"; g.font = `700 ${n > 99 ? 54 : 64}px "Gowun Batang", serif`; g.fillText(String(n), x0 + CW / 2, y0 + CH / 2 + 4);
+    }
+  });
+  const plates = [];
   for (let n = 0; n <= nMax; n++) {
-    const pr = isPrime(n), zc = Z_START - 1.5 - n;
-    const tick = new THREE.Mesh(new THREE.PlaneGeometry(pr ? 0.34 : 0.2, 0.022), basic(pr ? glow("#ffd76a", 1.1) : glow("#8d9bff", 0.5)));
-    tick.rotation.x = -Math.PI / 2; tick.position.set(0, 0.0065, zc); scene.add(tick);
-    const tex = canvasTex(160, 96, (g, w, h) => {
-      g.textAlign = "center"; g.textBaseline = "middle"; g.font = `700 ${pr ? 64 : 52}px "Gowun Batang", serif`;
-      if (pr) { g.shadowColor = "#ffd76a"; g.shadowBlur = 14; }
-      g.fillStyle = pr ? "#ffe28a" : "rgba(200,208,255,.55)"; g.fillText(String(n), w / 2, h / 2 + 4);
-    });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set(0.42, 0.007, zc); scene.add(m);
+    const zc = z0 - n, pr = isPrime(n);
+    addStatic(new THREE.BoxGeometry(pr ? 0.34 : 0.22, 0.002, 0.012), pr ? M.inlayB : M.inlayS, 0, 0.001, zc);
+    const g = new THREE.PlaneGeometry(0.3, 0.1875), uv = g.attributes.uv;
+    const u0 = (n % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(n / COLS) / rows, v0 = v1 - 1 / rows;
+    for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) ? u1 : u0, uv.getY(j) ? v1 : v0);
+    g.rotateX(-Math.PI / 2); g.translate(0.36, 0.0012, zc); plates.push(g);
   }
-  const legend = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.4), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false,
-    map: canvasTex(960, 160, (g, w, h) => { g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(54, 500); g.fillStyle = "rgba(210,216,255,.75)"; g.fillText("바닥은 수직선 — ", w / 2 - 190, h / 2); g.fillStyle = "#ffe28a"; g.fillText("금색은 소수(素數)", w / 2 + 215, h / 2); }) }));
-  legend.rotation.x = -Math.PI / 2; legend.position.set(-1.75, 0.007, Z_START - 1.5); scene.add(legend);
-  // ④ 벽 위 사인 곡선 띠
-  for (const side of [-1, 1]) {
-    const pts = []; for (let zz = Z_START + 0.6; zz > Z_END - 0.6; zz -= 0.09) pts.push(new THREE.Vector3(side * (W / 2 - 0.03), H - 0.52 + 0.09 * Math.sin(zz * 2.3), zz));
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.008, 5), basic(glow("#ffd98a", 0.95)));
-    scene.add(tube);
-  }
+  const inlay = (map) => hallMat({ map, metalness: 1, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, { wuv: null });
+  hallRoot.add(noRefl(new THREE.Mesh(mergeGeometries(plates), inlay(atlas))));
+  // 입구 바닥의 놋쇠 안내판
+  const lg = canvasTex(1100, 180, (g, w, h) => {
+    g.fillStyle = "#cba45e"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = "#28221a"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(60, 700);
+    g.fillText("바닥은 수직선 · 놋쇠로 된 수는 소수", w / 2, h / 2 + 3);
+  });
+  const lp = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.278), inlay(lg));
+  lp.rotation.x = -Math.PI / 2; lp.position.set(-1.05, 0.0012, Z_START - 4.6); hallRoot.add(noRefl(lp));
 }
+const _q = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _p3 = new THREE.Vector3(), _s3 = new THREE.Vector3(1, 1, 1), _Y = new THREE.Vector3(0, 1, 0);
 function mathTick(t) {
-  for (let i = 0; i < mathSpin.length; i++) { const m = mathSpin[i]; m.rotation.y = t * 0.35 + i; m.rotation.x = t * 0.21 + i * 0.7; m.position.y = H - 0.95 + Math.sin(t * 0.8 + i) * 0.05; }
+  for (const s of SPIN) {
+    _q.setFromAxisAngle(_Y, t * 0.22 + s.ph).multiply(s.tilt);
+    s.im.setMatrixAt(s.j, _m4.compose(_p3.set(0, SPIN_Y, s.z), _q, _s3));
+  }
+  for (const im of SPIN_IM) im.instanceMatrix.needsUpdate = true;
 }
 
 // '복도로 나가기' 막대: 끌어서 옮길 수 있고 자리는 이 기기에 기억한다(손잡이를 두 번 누르면 제자리)
