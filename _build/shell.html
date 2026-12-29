@@ -272,9 +272,9 @@ const glow = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 const basic = (c) => new THREE.MeshBasicMaterial({ color: c });
 
 // ───────────────────────── 복도 배치 ─────────────────────────
-// 실제 건물 복도의 치수(m): 폭 4.6, 천장 3.3, 문(문틀 안쪽) 1.2 × 2.3, 문 줄 사이(방 한 칸) 5.4
+// 실제 학교 복도의 치수(m): 폭 4.6, 천장 3.3, 미닫이문(문틀 안쪽) 1.2 × 2.1, 문 줄 사이(교실 한 칸) 5.4
 const W = 4.6, H = 3.3;
-const DW = 1.2, DH = 2.3;
+const DW = 1.2, DH = 2.1;
 const GAP = 5.4;
 const slots = [];                 // {k, side, z, cat}
 const arches = [];                // {cat, z, z0, z1}
@@ -348,14 +348,14 @@ async function enterRoom(k) {
     const dist = camera.position.distanceTo(front);
     await moveTo(front, faceYaw, -0.02, Math.min(2600, 500 + dist * 140));
     room = buildRoom(d);
-    await tween(800, (e) => { d.hinge.rotation.y = -d.side * 1.72 * e; });
+    await tween(800, (e) => slideDoor(d, e));
     await moveTo(new THREE.Vector3(d.side * (W / 2 + T_W + RD * 0.32), EYE, d.z), faceYaw, 0.03, 1500);
   } catch (e) {
     console.error(e);
   } finally {
     // 무엇이 실패해도 방 상태와 나가기 패널은 반드시 보인다
     if (!room) { try { room = buildRoom(d); } catch (e) { console.error(e); } }
-    d.hinge.rotation.y = -d.side * 1.72;
+    slideDoor(d, 1);
     setMode("room");
     showRoomUI(k);
     if (P[k] && P[k].auto) openLab(k);   // 상영관: 들어서면 바로 상영
@@ -366,13 +366,13 @@ async function exitRoom(force = false) {
   const d = curDoor; setMode("auto"); roomUI.classList.remove("show");
   try {
     await moveTo(new THREE.Vector3(d.side * (W / 2 - 1.75), EYE, d.z), d.side > 0 ? -Math.PI / 2 : Math.PI / 2, -0.02, force ? 300 : 1300);
-    await tween(force ? 200 : 650, (e) => { d.hinge.rotation.y = -d.side * 1.72 * (1 - e); });
+    await tween(force ? 200 : 650, (e) => slideDoor(d, 1 - e));
     disposeRoom();
     await moveTo(camera.position.clone(), 0, -0.02, 600);
   } catch (e) {
     console.error(e);
   } finally {
-    d.hinge.rotation.y = 0; disposeRoom();
+    slideDoor(d, 0); disposeRoom();
     camera.position.set(THREE.MathUtils.clamp(camera.position.x, -W / 2 + 0.6, W / 2 - 0.6), EYE, camera.position.z);
     curDoor = null; setMode("walk");
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* 무시 */ }
@@ -550,7 +550,7 @@ function frame() {
   }
   if (mode === "intro") intro.tick(dt); else camera.rotation.set(pitch, yaw, 0);
   if (room) room.deco.forEach((m, i) => { m.rotation.y = t * (0.35 + i * 0.12); });   // 받침대 위에서 천천히 도는 조형물(세로축으로만)
-  mathTick(t);
+  decoTick(t);
   markZone();
   if (!labOpen) renderHall(dt, t);   // 실험실이 열려 있으면 복도는 그리지 않는다
   requestAnimationFrame(frame);
@@ -563,7 +563,7 @@ addEventListener("resize", resizeHall);
   const primed = Promise.all([intro ? compileFor(intro.group) : null, primeHall()]).catch((e) => console.warn("prime", e));
   arches.forEach((a) => addArch(a.cat, a.z));
   slots.forEach(addDoor);
-  addMathDeco();
+  addDeco();
   addEnds();
   finishHall();               // 같은 재질끼리 합치고 문짝을 한꺼번에 그릴 준비
   setMode("walk");

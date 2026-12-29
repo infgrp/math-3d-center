@@ -141,23 +141,34 @@ const PAINT = {
     g.textAlign = "left"; g.fillStyle = "#c6cbe6"; g.font = KO(39, 400);
     wrapText(g, f.d, RW).slice(0, 7).forEach((ln, i) => g.fillText(ln, X, 380 + i * 59));
   },
-  // 문에 붙인 검은 아크릴 명판(512 × 680 바탕, 장면용 400 × 532): 개념 그림 + 방 이름
+  // 교실 문에 붙인 흰 안내판(512 × 680 바탕, 장면용 400 × 532): 개념 그림 + 방 이름
   plate(g, cw, ch, a) {
     const p = P[a.k], cat = catOf(p.c), w = 512, h = 680;
     fitTo(g, cw, ch, w, h, 400);
-    g.fillStyle = "#15171c"; g.fillRect(0, 0, w, h);
-    const gr = g.createRadialGradient(w / 2, 250, 20, w / 2, 250, 270);
-    gr.addColorStop(0, cat.color + "30"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = cat.color; g.fillRect(0, 0, w, 12);
-    g.save(); g.translate(w / 2, 250); g.scale(1.1, 1.1); g.beginPath(); g.arc(0, 0, 147, 0, Math.PI * 2); g.clip(); const drew = drawArt(g, p); g.restore();
-    g.strokeStyle = cat.color; g.globalAlpha = 0.6; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, 250, 166, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    g.fillStyle = "#faf8f3"; g.fillRect(0, 0, w, h);
+    g.fillStyle = cat.color; g.fillRect(0, 0, w, 18); g.fillRect(0, h - 10, w, 10);
+    disc(g, w / 2, 244, 176, "#11152a");
+    const gr = g.createRadialGradient(w / 2, 244, 20, w / 2, 244, 176);
+    gr.addColorStop(0, cat.color + "38"); gr.addColorStop(1, cat.color + "00"); disc(g, w / 2, 244, 176, gr);
+    g.save(); g.translate(w / 2, 244); g.scale(1.12, 1.12); g.beginPath(); g.arc(0, 0, 150, 0, Math.PI * 2); g.clip(); const drew = drawArt(g, p); g.restore();
+    g.shadowBlur = 0; g.globalAlpha = 1; g.setLineDash([]);
+    g.strokeStyle = cat.color; g.lineWidth = 7; g.beginPath(); g.arc(w / 2, 244, 176, 0, Math.PI * 2); g.stroke();
     g.textAlign = "center";
-    if (!drew) { g.textBaseline = "middle"; g.font = `400 150px ${EMOJI}`; g.fillText(p.i, w / 2, 256); }
-    g.textBaseline = "alphabetic"; g.fillStyle = "#f3f1ec"; g.font = '700 44px "Noto Sans KR"';
-    let lines = wrapText(g, p.n, w - 64);
-    if (lines.length > 2) { g.font = '700 36px "Noto Sans KR"'; lines = wrapText(g, p.n, w - 56).slice(0, 2); }
-    lines.forEach((ln, i) => g.fillText(ln, w / 2, (lines.length > 1 ? 494 : 520) + i * 54));
-    g.fillStyle = "#8e94a2"; g.font = '500 26px "Noto Sans KR"'; g.fillText(cat.name, w / 2, h - 40);
+    if (!drew) { g.textBaseline = "middle"; g.font = `400 150px ${EMOJI}`; g.fillText(p.i, w / 2, 250); }
+    g.textBaseline = "alphabetic"; g.fillStyle = "#1d2026"; g.font = '700 46px "Noto Sans KR"';
+    let lines = wrapText(g, p.n, w - 56);
+    if (lines.length > 2) { g.font = '700 37px "Noto Sans KR"'; lines = wrapText(g, p.n, w - 44).slice(0, 2); }
+    lines.forEach((ln, i) => g.fillText(ln, w / 2, (lines.length > 1 ? 500 : 526) + i * 56));
+    g.fillStyle = "#6a6e78"; g.font = '500 27px "Noto Sans KR"'; g.fillText(cat.name, w / 2, h - 44);
+  },
+  // 옥내 소화전 문(700 × 900)
+  hydrant(g, cw, ch) {
+    const w = 700, h = 900; fitTo(g, cw, ch, w, h);
+    g.fillStyle = "#dcdedf"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(40,44,50,.45)"; g.lineWidth = 5; g.strokeRect(26, 26, w - 52, h - 52);
+    g.fillStyle = "#c8141c"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = '900 150px "Noto Sans KR"'; g.fillText("소화전", w / 2, 300);
+    g.fillStyle = "#4a4e56"; g.font = '500 42px "Noto Sans KR"'; g.fillText("화재 발생 시 문을 열고", w / 2, 470); g.fillText("호스를 꺼내 사용하세요", w / 2, 530);
+    g.fillStyle = "#6d7178"; rrect(g, w - 120, 610, 44, 130, 10); g.fill();
   },
   signs(g, cw, ch, a) { a.ks.forEach((k, i) => signCell(g, (i % a.cols) * 512, Math.floor(i / a.cols) * 140, k)); },   // 돌출 명패 모음(한 장)
   sign(g, cw, ch, a) { fitTo(g, cw, ch, 512, 140); signCell(g, 0, 0, a.k); },
@@ -176,8 +187,8 @@ const PAINT = {
     const w = 1600, h = 260; fitTo(g, cw, ch, w, h);
     g.fillStyle = "#26282d"; g.fillRect(0, 0, w, h);
     g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillStyle = "#efe9de"; g.font = '700 104px "Gowun Batang"'; g.fillText("3차원 수학 체험센터", w / 2, 108);
-    g.fillStyle = "#b9b2a6"; g.font = '400 40px "Noto Sans KR"'; g.fillText("Babylon.js · three.js 수학 시각화 체험센터", w / 2, 205);
+    g.fillStyle = "#efe9de"; g.font = '700 104px "Gowun Batang"'; g.fillText(SITE.name, w / 2, 108);
+    g.fillStyle = "#b9b2a6"; g.font = '400 40px "Noto Sans KR"'; g.fillText(SITE.sub, w / 2, 205);
   },
   // 복도 끝 안내판(흰 아크릴, 900 × 600)
   end(g, cw, ch) {
@@ -185,11 +196,11 @@ const PAINT = {
     g.fillStyle = "#f5f3ef"; g.fillRect(0, 0, w, h);
     g.fillStyle = "#1f2126"; g.fillRect(0, 0, w, 16);
     g.textAlign = "left"; g.textBaseline = "alphabetic";
-    g.fillStyle = "#1f2126"; fitFont(g, "3차원 수학 체험센터", 700, 76, w - 110, 40, '"Gowun Batang"'); g.fillText("3차원 수학 체험센터", 56, 150);
+    g.fillStyle = "#1f2126"; fitFont(g, SITE.name, 700, 76, w - 110, 40, '"Gowun Batang"'); g.fillText(SITE.name, 56, 150);
     g.fillStyle = "#5c606a"; g.font = '500 38px "Noto Sans KR"'; g.fillText(`${P.length}개의 방 · 여기가 복도 끝입니다`, 56, 232);
     g.fillStyle = "#30333a"; g.font = '400 34px "Noto Sans KR"';
     g.fillText("뒤로 돌아 다른 문을 열어 보세요.", 56, 330);
-    g.fillText("숫자키 1~8 로 분야 앞에 바로 갈 수 있습니다.", 56, 384);
+    g.fillText(`숫자키 1~${CATS.length} 로 분야 앞에 바로 갈 수 있습니다.`, 56, 384);
     g.font = `400 52px ${EMOJI}`; g.fillText(CATS.map((c) => c.icon).join("  "), 56, 500);
   },
   // 녹색 비상구 표지(사람이 달려 나가는 그림, 640 × 240)
@@ -237,12 +248,12 @@ const PAINT = {
     wrapText(g, p.d, w - 260).slice(0, 4).forEach((ln, i) => g.fillText(ln, 130, 560 + i * 94));
     g.fillStyle = "#8a92b5"; g.font = '500 46px "Noto Sans KR"'; g.fillText(p.l, 130, 1010);
     g.fillStyle = cat.color; rrect(g, w - 720, 900, 600, 130, 65); g.fill();
-    g.fillStyle = "#0a0d1c"; g.font = '700 56px "Noto Sans KR"'; g.textAlign = "center"; g.fillText("▶ 체험관 열기", w - 420, 985);
+    g.fillStyle = "#0a0d1c"; g.font = '700 56px "Noto Sans KR"'; g.textAlign = "center"; g.fillText("▶ " + SITE.open, w - 420, 985);
   },
   // 첫 화면 아래의 한 줄(1600 × 150, 바탕 없음)
   subtitle(g, cw, ch) {
     const w = 1600, h = 150; fitTo(g, cw, ch, w, h);
-    g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(62, 500); g.fillStyle = "#e9ecff"; g.fillText("복도를 걸으며 문을 열면, 수학이 펼쳐집니다", w / 2, h / 2);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = KO(62, 500); g.fillStyle = "#e9ecff"; g.fillText(SITE.line, w / 2, h / 2);
   },
 };
 

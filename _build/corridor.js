@@ -10,22 +10,22 @@ function dbgFact(tex) {
   tex.image.style.width = "100%"; d.appendChild(tex.image); return tex;
 }
 const SPIN = [], SPIN_IM = [], SPIN_Y = 2.48;   // 천장에 매단 놋쇠 정다면체(모양마다 InstancedMesh 하나)
-function addMathDeco() {
+function addDeco() {
   const rowsOf = (a) => [...new Set(slots.filter((s) => s.cat === a.cat).map((s) => s.z))];
-  // ① 벽 액자: 문 줄 사이의 벽마다 하나. 검은 알루미늄 틀에 넣은 인쇄물
+  // ① 벽 액자: 복도 창과 다음 교실 문 사이의 벽마다 하나. 참나무 틀에 넣은 인쇄물
   let no = 0;
-  const PW = 2.2, PH = PW * 624 / 1000, PY = 1.5, FW = 0.035, FD = 0.03;
+  const PW = 1.8, PH = PW * 624 / 1000, PY = 1.74, FW = 0.04, FD = 0.03;
   const posterOvl = new THREE.PlaneGeometry(PW, PH, 12, 8);   // 덧그릴 때 빛을 꼭짓점마다 계산하므로 잘게
   for (const a of arches) {
     const list = FACTS[a.cat.id] || [];
     rowsOf(a).forEach((rz, r) => {
       for (const side of [-1, 1]) {
         const f = list[r * 2 + (side > 0 ? 1 : 0)]; if (!f) continue;
-        const zc = rz - GAP / 2, xw = side * W / 2, xf = xw - side * FD / 2, ry = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-        box(FD, PH + 2 * FW, FW, M.black, xf, PY, zc + PW / 2 + FW / 2);
-        box(FD, PH + 2 * FW, FW, M.black, xf, PY, zc - PW / 2 - FW / 2);
-        box(FD, FW, PW, M.black, xf, PY + PH / 2 + FW / 2, zc);
-        box(FD, FW, PW, M.black, xf, PY - PH / 2 - FW / 2, zc);
+        const zc = rz - NOTICE_Z, xw = side * W / 2, xf = xw - side * FD / 2, ry = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+        box(FD, PH + 2 * FW, FW, M.oak, xf, PY, zc + PW / 2 + FW / 2);
+        box(FD, PH + 2 * FW, FW, M.oak, xf, PY, zc - PW / 2 - FW / 2);
+        box(FD, FW, PW, M.oak, xf, PY + PH / 2 + FW / 2, zc);
+        box(FD, FW, PW, M.oak, xf, PY - PH / 2 - FW / 2, zc);
         addStatic(new THREE.PlaneGeometry(PW, PH), M.posterFar, xw - side * 0.012, PY, zc, ry);   // 멀리서는 이 어두운 판만
         const fa = { cat: a.cat.id, i: r * 2 + (side > 0 ? 1 : 0), no: ++no };
         const m = noRefl(signPlane(PW, PH, FACTS_DBG ? dbgFact(paintTex("fact", 1000, 624, fa)) : PLACE, xw - side * 0.022, PY, zc, ry));
@@ -49,7 +49,7 @@ function addMathDeco() {
       addStatic(cylY(0.002, H - SPIN_Y - R * 0.7, 6), M.steel, 0, (H + SPIN_Y + R * 0.7) / 2, p.z);   // 매단 줄
     });
   });
-  mathTick(0);
+  decoTick(0);
   // ③ 바닥 수직선: 가운데에 박은 강철 선, 1 m 마다 눈금(소수는 놋쇠)과 숫자판
   const z0 = Z_START - 1.5, nMax = Math.floor(z0 - (Z_END + 1.2));
   addStatic(new THREE.BoxGeometry(0.012, 0.002, nMax + 0.4), M.inlayS, 0, 0.001, z0 - nMax / 2);
@@ -75,8 +75,16 @@ function addMathDeco() {
   lp.rotation.x = -Math.PI / 2; lp.position.set(-1.05, 0.0012, Z_START - 4.6); hallRoot.add(noRefl(lp));
   ovlAdd(lp, { c: lp.position.clone(), hi: ["legend", 2200, 360], dens: 1100 / 1.7, half: 0.85 });
 }
+// 방 안쪽 화면 양옆: 받침대 위에서 도는 놋쇠 정다면체(도는 물체들을 돌려준다)
+function roomDeco(add, s, farX, z) {
+  return [-1, 1].map((k, i) => {
+    const px = farX - s * 1.25, pz = z + k * 2.7;
+    add(new THREE.BoxGeometry(0.5, 1.0, 0.5), RM.white, px, 0.5, pz);
+    return add(i ? new THREE.DodecahedronGeometry(0.26) : new THREE.IcosahedronGeometry(0.27), RM.brass, px, 1.33, pz);
+  });
+}
 const _q = new THREE.Quaternion(), _m4 = new THREE.Matrix4(), _p3 = new THREE.Vector3(), _s3 = new THREE.Vector3(1, 1, 1), _Y = new THREE.Vector3(0, 1, 0);
-function mathTick(t) {
+function decoTick(t) {
   for (const s of SPIN) {
     _q.setFromAxisAngle(_Y, t * 0.22 + s.ph).multiply(s.tilt);
     s.im.setMatrixAt(s.j, _m4.compose(_p3.set(0, SPIN_Y, s.z), _q, _s3));
@@ -86,7 +94,7 @@ function mathTick(t) {
 
 // '복도로 나가기' 막대: 끌어서 옮길 수 있고 자리는 이 기기에 기억한다(손잡이를 두 번 누르면 제자리)
 const placeLabBar = (() => {
-  const bar = document.getElementById("labBar"), KEY = "mc.backPos";
+  const bar = document.getElementById("labBar"), KEY = SITE.key + ".backPos";
   let pos = null, st = null, moved = false;
   try { pos = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* 무시 */ }
   const cl = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b));

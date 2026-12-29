@@ -3,13 +3,13 @@
 const intro = (() => {
   const q = new URLSearchParams(location.search);
   // 방에서 "복도로 나가기"로 돌아온 때(같은 탭에서 이미 한 번 본 뒤 #방이름 으로 들어온 때)만 건너뛴다
-  let seen = false; try { seen = sessionStorage.getItem("mc.intro") === "1"; } catch (e) { /* 무시 */ }
+  let seen = false; try { seen = sessionStorage.getItem(SITE.key + ".intro") === "1"; } catch (e) { /* 무시 */ }
   if (q.has("nointro") || q.has("cam") || q.has("facts") || q.has("snap") || (location.hash.length > 1 && seen && !q.has("introT"))) return null;
   const freeze = q.has("introT") ? +q.get("introT") : null;
   const G = new THREE.Group(); scene.add(G);
   camera.layers.enable(1);   // 첫 화면의 물체는 1번 층: 바닥 거울과 반사 지도 촬영에는 찍히지 않는다(start() 에서 정한다)
   const portrait = innerWidth / innerHeight < 0.9;
-  const lines = portrait ? ["3차원", "수학", "체험센터"] : ["3차원 수학 체험센터"];
+  const lines = portrait ? SITE.title.tall : SITE.title.wide;
   const EM = portrait ? 1.55 : 1.7, LH = EM * 1.22, TZ = Z_START + 16, TY = portrait ? 3.4 : 2.9, C = new THREE.Vector3(0, TY, TZ);
   const T_LAND = 2.7, T_PUSH = 3.1, T_FLY = 4.6, T_END = 7.3, bloom0 = bloom.strength, fov0 = camera.fov;
   const rnd = (a, b) => a + Math.random() * (b - a), outCubic = (u) => 1 - Math.pow(1 - u, 3), sstep = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
@@ -178,7 +178,7 @@ const intro = (() => {
   return {
     start() {
       G.traverse((o) => o.layers.set(1));
-      mode = "intro"; on = true; T = 0; backWall.visible = false; hallRoot.visible = false; try { sessionStorage.setItem("mc.intro", "1"); } catch (e) { /* 무시 */ }
+      mode = "intro"; on = true; T = 0; backWall.visible = false; hallRoot.visible = false; try { sessionStorage.setItem(SITE.key + ".intro", "1"); } catch (e) { /* 무시 */ }
       const tex = paintTex("subtitle", 1600, 150);
       sub.material.map = tex;
       skipBtn = document.createElement("button"); skipBtn.id = "introSkip"; skipBtn.className = "glass"; skipBtn.textContent = "건너뛰기 ▸"; skipBtn.onclick = finish; document.body.appendChild(skipBtn);

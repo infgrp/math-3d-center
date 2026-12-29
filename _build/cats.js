@@ -1,3 +1,9 @@
+// 이 사이트만의 값: 복도(hall.js) · 글자판(paint.js) · 첫 화면(intro.js)은 과학 실험실(science-3d-gallery)과 같은 파일을 쓰고, 다른 것은 여기서 정한다
+const SITE = {
+  key: "mc", name: "3차원 수학 체험센터", sub: "Babylon.js · three.js 수학 시각화 체험센터", open: "체험관 열기",
+  title: { wide: ["3차원 수학 체험센터"], tall: ["3차원", "수학", "체험센터"] }, line: "복도를 걸으며 문을 열면, 수학이 펼쳐집니다",
+  dado: 0x86a6bd,   // 징두리(벽 아래쪽) 칠: 옅은 청회색
+};
 const CATS = [
   { id: "geo", name: "공간도형 · 기하", icon: "📐", color: "#6fc3ff" },
   { id: "calc", name: "함수 · 미적분", icon: "📈", color: "#ffb35c" },
