@@ -2,7 +2,9 @@
 const SITE = {
   key: "mc", name: "3차원 수학 체험센터", sub: "Babylon.js · three.js 수학 시각화 체험센터", open: "체험관 열기",
   title: { wide: ["3차원 수학 체험센터"], tall: ["3차원", "수학", "체험센터"] }, line: "복도를 걸으며 문을 열면, 수학이 펼쳐집니다",
-  dado: 0x86a6bd,   // 징두리(벽 아래쪽) 칠: 옅은 청회색
+  wood: 0xdcc8a4, woodK: 1.12,   // 나무(벽 루버 · 문 · 사물함)의 색조와 밝기: 꿀빛이 도는 월넛
+  // 빛과 재질의 색조(웜톤): 등(선형 RGB), 위 · 아래에서 되비친 빛, 창 너머 빛, 벽 석재, 바닥
+  light: [1.0, 0.89, 0.74], sky: 0xfff0dc, bounce: 0xe6d3b8, glass: [1.06, 0.97, 0.82], stone: 0xfff0da, floor: 0xfaeeda,
 };
 const CATS = [
   { id: "geo", name: "공간도형 · 기하", icon: "📐", color: "#6fc3ff" },

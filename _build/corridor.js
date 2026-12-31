@@ -12,9 +12,9 @@ function dbgFact(tex) {
 const SPIN = [], SPIN_IM = [], SPIN_Y = 2.48;   // 천장에 매단 놋쇠 정다면체(모양마다 InstancedMesh 하나)
 function addDeco() {
   const rowsOf = (a) => [...new Set(slots.filter((s) => s.cat === a.cat).map((s) => s.z))];
-  // ① 벽 액자: 복도 창과 다음 교실 문 사이의 벽마다 하나. 참나무 틀에 넣은 인쇄물
+  // ① 벽 액자: 복도 창과 다음 교실 문 사이의 벽마다 하나. 가는 브론즈 틀에 넣은 인쇄물
   let no = 0;
-  const PW = 1.8, PH = PW * 624 / 1000, PY = 1.74, FW = 0.04, FD = 0.03;
+  const PW = 1.8, PH = PW * 624 / 1000, PY = 1.74, FW = 0.016, FD = 0.03;
   const posterOvl = new THREE.PlaneGeometry(PW, PH, 12, 8);   // 덧그릴 때 빛을 꼭짓점마다 계산하므로 잘게
   for (const a of arches) {
     const list = FACTS[a.cat.id] || [];
@@ -22,10 +22,10 @@ function addDeco() {
       for (const side of [-1, 1]) {
         const f = list[r * 2 + (side > 0 ? 1 : 0)]; if (!f) continue;
         const zc = rz - NOTICE_Z, xw = side * W / 2, xf = xw - side * FD / 2, ry = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-        box(FD, PH + 2 * FW, FW, M.oak, xf, PY, zc + PW / 2 + FW / 2);
-        box(FD, PH + 2 * FW, FW, M.oak, xf, PY, zc - PW / 2 - FW / 2);
-        box(FD, FW, PW, M.oak, xf, PY + PH / 2 + FW / 2, zc);
-        box(FD, FW, PW, M.oak, xf, PY - PH / 2 - FW / 2, zc);
+        box(FD, PH + 2 * FW, FW, M.trim, xf, PY, zc + PW / 2 + FW / 2);
+        box(FD, PH + 2 * FW, FW, M.trim, xf, PY, zc - PW / 2 - FW / 2);
+        box(FD, FW, PW, M.trim, xf, PY + PH / 2 + FW / 2, zc);
+        box(FD, FW, PW, M.trim, xf, PY - PH / 2 - FW / 2, zc);
         addStatic(new THREE.PlaneGeometry(PW, PH), M.posterFar, xw - side * 0.012, PY, zc, ry);   // 멀리서는 이 어두운 판만
         const fa = { cat: a.cat.id, i: r * 2 + (side > 0 ? 1 : 0), no: ++no };
         const m = noRefl(signPlane(PW, PH, FACTS_DBG ? dbgFact(paintTex("fact", 1000, 624, fa)) : PLACE, xw - side * 0.022, PY, zc, ry));
